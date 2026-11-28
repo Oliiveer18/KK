@@ -20,7 +20,7 @@ function pickRivals() {
     OFF.rival[t] = b; }
   OFF.rivalT = M.t;
 }
-const maxSq = t => (M.t > OFF.t0 + 420 ? 2 : 1) + (OFF.rival[t] >= 0 && SQ.score[OFF.rival[t]] === Math.max(...SQ.score) && M.t > OFF.t0 + 600 ? 1 : 0);
+const maxSq = t => (M.t > OFF.t0 + 180 ? 2 : 1) + (OFF.rival[t] >= 0 && SQ.score[OFF.rival[t]] === Math.max(...SQ.score) && M.t > OFF.t0 + 600 ? 1 : 0);
 function segTarget(rv, from) {                                                       // tramo vivo más cercano (a la posición de la escuadra); evita el portón
   let b = null, bd = 1e9; for (const p of REF.seg[rv]) { if (p.dead || !p.ref || /^gate/.test(p.ref.spec.type)) continue; const d = dist(p.ref.spec, from); if (d < bd) { bd = d; b = p; } } return b;
 }
@@ -54,7 +54,7 @@ function siegeTick(dt) {
   for (const w of OFF.siege.slice()) {
     const s = w.s, rv = w.rv, mem = w.init.filter(alive);
     if (REF.destroyed[rv] || REF.eliminated[rv]) { endSiege(w, 'fin'); continue; } if (!SQ.list.includes(s)) { endSiege(w, 'escuadra'); continue; }
-    if (mem.length * 2 < w.init.length) { endSiege(w, 'retirada'); continue; } const ready = mem.filter(e => breaker(e) && e.sitePos && dist(e.p, e.sitePos) < 3.5).length; if (ready >= 2 && !w.arr) w.arr = M.t; if ((w.arr && M.t - w.arr > 240) || M.t - w.t0 > 480) { endSiege(w, 'tiempo'); continue; }
+    if (mem.length * 5 < w.init.length * 2) { endSiege(w, 'retirada'); continue; } const ready = mem.filter(e => breaker(e) && e.sitePos && dist(e.p, e.sitePos) < 3.5).length; if (ready >= 2 && !w.arr) w.arr = M.t; if ((w.arr && M.t - w.arr > 420) || M.t - w.t0 > 660) { endSiege(w, 'tiempo'); continue; }
     if (w.seg.dead) { const nx = segTarget(rv, w.seg.ref.spec); if (!nx) { endSiege(w, 'fin'); continue; } w.seg = nx; w.pos.clear(); }
     mem.forEach((e, k) => { if (e.isPlayer) return; let p = w.pos.get(e); if (!p) { p = sitePos(w, e, k, mem.length); w.pos.set(e, p); } e.siege = w; e.sitePos = p; });
   }
@@ -94,7 +94,7 @@ let ta = 0, ts = 0; const sqUpdate = SQ.update;
 SQ.update = dt => {
   sqUpdate(dt); if (!MX.campaign || !OFF.on || !REF.built) return;
   if (M.t - OFF.rivalT > 300 || OFF.rival[0] < 0) pickRivals();
-  ta += dt; if (ta >= 2) { ta = 0; siegeTick(2); if (M.t >= OFF.t0) { for (let t = 0; t < 4; t++) { if (REF.eliminated[t] || M.t < OFF.next[t] || (DEF && DEF.level[t] >= 2)) continue; if (startWave(t)) OFF.next[t] = M.t + 150; } horde(); } }
+  ta += dt; if (ta >= 2) { ta = 0; siegeTick(2); if (M.t >= OFF.t0) { for (let t = 0; t < 4; t++) { if (REF.eliminated[t] || M.t < OFF.next[t] || (DEF && DEF.level[t] >= 2)) continue; if (startWave(t)) OFF.next[t] = M.t + 100; } horde(); } }
   shootTick(dt); zt += dt; if (zt >= .5) { zombieSiege(zt); zt = 0; }
   for (const s of SQ.list) if (s.wave && s.wave.phase === 'outpost' && !s.siege && M.t - s.wave.t0 > 90 && s.members.filter(e => alive(e) && breaker(e)).length >= 3) { const wv = s.wave; s.wave = null; beginSiege(s.team, s, wv.rv); }   // el puesto resiste: se pasa al refugio
   for (const s of SQ.list) if (s.wave && s.wave.phase === 'outpost' && (M.t - s.wave.t0 > 200 || !SQ.objs.some(o => o.id === 'PUE' && o.home === s.wave.rv && o.owner === s.wave.rv))) s.wave = null;

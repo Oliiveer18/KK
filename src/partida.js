@@ -551,7 +551,7 @@ function dwnFxTick(e) {
   f.cr.position.y = 1.45 + .08 * Math.sin(M.t * 3);
 }
 function dwnTick(e, dt) {
-  e.dwT += dt; const k = smooth(e.dwT / .5); e.root.quaternion.setFromAxisAngle(e.fallAx, k * 1.3);
+  if (!(e.rescuer && e.revP > 0)) e.dwT += dt; const k = smooth(e.dwT / .5); e.root.quaternion.setFromAxisAngle(e.fallAx, k * 1.3);
   dwnFxTick(e);
   if (MX.campaign && e.dwT >= DWN_T && !M.over) { endRescueOn(e); kill(e, e.lastAttT > -90 && M.t - e.lastAttT < 40 ? e.lastAtt : null, 0, 1); }   // se desangra
 }
@@ -1030,7 +1030,9 @@ function revive(t, by) {                                                        
 }
 function rescueBot(e, dt) {                                                        // true = el bot está ocupado con un rescate (no combate ni vaga)
   if (e.kits <= 0 || e.dwn) { cancelRescue(e); return false; }
-  if (e.vis || M.t - e.lastHurt < 1.2) { cancelRescue(e); return false; }          // ve a un enemigo o le han dañado: se interrumpe (progreso perdido)
+  { const tg = e.vis && e.tgt, dd = tg ? Math.hypot(tg.p.x - e.p.x, tg.p.z - e.p.z) : 0;      // v4: solo interrumpe una amenaza REAL (enemigo a < 30 m, o infectado que persigue a < 12 m); un infectado que pasa de largo no
+    const threat = tg && (tg.team !== -1 ? dd < 30 : (tg.st === 'chase' || tg.st === 'attack') && dd < 12);
+    if (threat || M.t - e.lastHurt < 1.2) { cancelRescue(e); return false; } }         // le han dañado o hay una amenaza real: se interrumpe (progreso perdido)
   let t = e.rt; if (t && (!t.dwn || t.dead || t.rescuer !== e)) t = e.rt = null;
   if (!t) {
     if (!GRID.any && !GRID.off) return false;                                     // nadie abatido en todo el mapa: nada que buscar
@@ -1273,7 +1275,7 @@ MX.update = dt => {
   if (MX.SQ && MX.campaign) MX.SQ.update(dt);
   const pl = M.ents[0];
   if (pl.dead || pl.dwn) {                                                           // caído (muerto o abatido): cuerpo que cae; el muerto cuenta atrás para reaparecer
-    if (pl.dead) pl.respT -= dt; else { pl.dwT += dt; dwnFxTick(pl); if (MX.campaign && pl.dwT >= DWN_T && !M.over) { endRescueOn(pl); kill(pl, pl.lastAtt && M.t - pl.lastAttT < 40 ? pl.lastAtt : null, 0, 1); } }
+    if (pl.dead) pl.respT -= dt; else { if (!(pl.rescuer && pl.revP > 0)) pl.dwT += dt; dwnFxTick(pl); if (MX.campaign && pl.dwT >= DWN_T && !M.over) { endRescueOn(pl); kill(pl, pl.lastAtt && M.t - pl.lastAttT < 40 ? pl.lastAtt : null, 0, 1); } }
     for (const m of playerBodyMeshes) m.visible = false; weapon.visible = false; handMag.visible = false; flashMesh.visible = false;
     if (corpseP) { corpseP.userData.t += dt; corpseP.quaternion.setFromAxisAngle(corpseP.userData.ax, smooth(corpseP.userData.t / .55) * (pl.dwn ? 1.3 : 1.45)); corpseP.position.y = pl.dwn ? 0 : -smooth((corpseP.userData.t - 2.3) / .7) * .6; }
     if (pl.dead && pl.respT <= 0 && !M.over && (!MX.canRespawn || MX.canRespawn(pl))) respawn(pl);
