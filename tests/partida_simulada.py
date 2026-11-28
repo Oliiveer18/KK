@@ -6,7 +6,7 @@ MIN = float(sys.argv[1]) if len(sys.argv) > 1 else 15
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--js-flags=--expose-gc'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console:'+m.text[:200]) if m.type=='error' else None); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1500); ev('begin()'); pg.wait_for_timeout(3000)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6' + os.environ.get('SIM_QS', '')); pg.wait_for_timeout(1500); ev('begin()'); pg.wait_for_timeout(3000)
     ev('''()=>{ renderer.render=()=>{}; window.SIM={ t0:MX.M.t, frames:[], deaths:[], stuck:new Map(), idle:new Map(), prevDead:new Map(), nan:0, oob:0, fr:[], samples:[], pathFail:0, lastOwners:null, capEvents:[], kills0:null };
       const M=MX.M; const oc=MX.combat; MX.combat=function(k,x,z,team,vic){ if(k==='hit'&&team!==undefined&&vic!==undefined&&team!==vic&&SIM.firstHit===undefined) SIM.firstHit=+M.t.toFixed(1); return oc.apply(this,arguments) }; for(const e of M.ents){ SIM.prevDead.set(e,!!e.dead); } SIM.owners0=MX.SQ.objs.map(o=>o.owner); }''')
     total = int(MIN*60); step = 30  # segundos por bloque
