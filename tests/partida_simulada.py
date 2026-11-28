@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 if(e.dead||e.isPlayer) continue;
                 // atascado: quiere ir a algún sitio (goal) pero no avanza 12 s
                 let s=SIM.stuck.get(e); if(!s){ s={x:e.p.x,z:e.p.z,t:M.t,rep:false}; SIM.stuck.set(e,s); }
-                const mv=Math.hypot(e.p.x-s.x,e.p.z-s.z); if(mv>1.5||!e.goal||e.holdT>0||e.dwn||e.st==='cover'||e.clsWait){ s.x=e.p.x; s.z=e.p.z; s.t=M.t; s.rep=false; } else if(M.t-s.t>14 && !s.rep){ s.rep=true; (SIM.stuckList=SIM.stuckList||[]).push({t:+M.t.toFixed(0), id:e.id, st:e.st, cls:e.cls, x:Math.round(e.p.x), z:Math.round(e.p.z), gx:Math.round(e.goal.x), gz:Math.round(e.goal.z), path:!!e.path, pj:!!e.pj, vis:!!e.vis, sq:e.sqd&&e.sqd.mission&&e.sqd.mission.type}); }
+                const mv=Math.hypot(e.p.x-s.x,e.p.z-s.z); if(mv>1.5||!e.goal||e.holdT>0||e.dwn||e.st==='cover'||e.clsWait||Math.hypot(e.goal.x-e.p.x,e.goal.z-e.p.z)<2.2){ s.x=e.p.x; s.z=e.p.z; s.t=M.t; s.rep=false; } else if(M.t-s.t>14 && !s.rep){ s.rep=true; (SIM.stuckList=SIM.stuckList||[]).push({t:+M.t.toFixed(0), id:e.id, st:e.st, cls:e.cls, x:Math.round(e.p.x), z:Math.round(e.p.z), gx:Math.round(e.goal.x), gz:Math.round(e.goal.z), path:!!e.path, pj:!!e.pj, vis:!!e.vis, sq:e.sqd&&e.sqd.mission&&e.sqd.mission.type}); }
               }
             }
             if(i%300===0){ const al=[0,0,0,0], bots=[0,0,0,0]; for(const e of M.ents){ if(!e.dead){ al[e.team]++; if(e.dwn) bots[e.team]++; } }

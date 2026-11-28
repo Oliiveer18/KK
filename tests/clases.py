@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 560}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(600)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(600)
     r = ev('''()=>{ const c={}, byT=[{},{},{},{}]; for(const e of MX.M.ents){ c[e.cls]=(c[e.cls]||0)+1; byT[e.team][e.cls]=(byT[e.team][e.cls]||0)+1 } return {c, byT, waiting:MX.M.ents.filter(e=>e.clsWait).length, pads:MAPA.built.info.classPads.map(t=>t.pts.length)} }''')
     print(json.dumps(r))
     chk(all(v == 6 for v in r['pads']) and len(r['pads']) == 4, '4 refugios con 6 chapas de clase')

@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
     r = ev('''()=>{ renderer.render=()=>{}; const M=MX.M; for(let i=0;i<60*14;i++){ time+=1/60; update(1/60); }
       const foe=M.ents.find(e=>e.team===1&&!e.dead&&!e.dwn&&!e.isPlayer); foe.p.x=P.pos.x+14; foe.p.z=P.pos.z; foe.inv=0; foe.revived=false; foe.hp=1; foe.sh=0; MX.hit(foe,50,MX.pl,1,0,null); const out={dwn:foe.dwn};
       let shots=0, kill=-1; const mem=MX.pl.sqd.members.filter(m=>!m.isPlayer);

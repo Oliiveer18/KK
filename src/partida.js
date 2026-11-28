@@ -232,8 +232,11 @@ function stuckTick(dt) {
     const far = (e.p.x - px) * (e.p.x - px) + (e.p.z - pz) * (e.p.z - pz) > 900;                                    // sólo se recoloca fuera de la vista (> 30 m del jugador)
     const c = cellOf(e.p.x, e.p.z); if (c >= 0 && C.comp[c] >= 0 && C.comp[c] !== C.main) { if (far) relocate(e); continue; }   // dentro de una bolsa aislada
     let k = e._sk; if (!k) k = e._sk = { x: e.p.x, z: e.p.z, t: M.t, n: 0 };
-    if (!e.goal || e.holdT > 0 || e.st === 'cover' || (e.st === 'fight' && e.vis) || Math.hypot(e.p.x - k.x, e.p.z - k.z) > 1.5) { k.x = e.p.x; k.z = e.p.z; k.t = M.t; if (!e.goal) k.n = 0; continue; }
-    if (M.t - k.t > 8) { k.t = M.t; k.n++; e.stuckN = (e.stuckN | 0) + 1;
+    if (!e.goal || e.holdT > 0 || e.st === 'cover' || (e.st === 'fight' && e.vis) || Math.hypot(e.p.x - k.x, e.p.z - k.z) > 1.5) { k.x = e.p.x; k.z = e.p.z; k.t = M.t; k.side = false; if (!e.goal) k.n = 0; continue; }
+    if (M.t - k.t > 3.5 && !k.side) { k.side = true;                                                          // v4: antes de dar el aviso, un paso lateral para rodear a un compañero quieto o una esquina
+      const gx = e.goal.x - e.p.x, gz = e.goal.z - e.p.z, gl = Math.hypot(gx, gz) || 1, ux = -gz / gl, uz = gx / gl;
+      for (const sg of (e.slot & 1 ? [1, -1] : [-1, 1])) { const nx = e.p.x + ux * sg * 1.3, nz = e.p.z + uz * sg * 1.3; if (navAt(nx, nz) && navAt(e.p.x + ux * sg * .65, e.p.z + uz * sg * .65)) { e.p.x = nx; e.p.z = nz; e.path = null; e.needPath = true; break; } } }
+    if (M.t - k.t > 8) { k.t = M.t; k.side = false; k.n++; e.stuckN = (e.stuckN | 0) + 1;
       if (k.n >= 2 && far && relocate(e)) { k.n = 0; continue; }                                                     // 2.º aviso: recolocación
       e.path = null; e.goal = null; e.needPath = true; e.pj = false; }                                                // 1.er aviso: replanificar
   }
@@ -804,7 +807,7 @@ function botLaunch(e, mx, mz, dx, dz) {                                         
 function shoot(e) {
   const w = e.w, dx = Math.sin(e.yaw), dz = Math.cos(e.yaw), y = e.crouch > .5 ? .86 : 1.12, mx = e.p.x + dx * .62, mz = e.p.z + dz * .62, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z));
   if (w.launch) botLaunch(e, mx, mz, dx, dz);
-  else for (let n = 0; n < w.pellets; n++) { const yw = e.yaw + (rnd() - .5) * (w.spr * .8 * (w.kind === 'shot' ? .6 : 1) + (e.spread * .06 + Math.min(sp, 8) * .006) * (1 - e.crouch * .35)); spawnBullet(mx, y, mz, Math.sin(yw), Math.cos(yw), w, e); }
+  else for (let n = 0; n < w.pellets; n++) { const yw = e.yaw + (rnd() - .5) * (w.spr * .8 * (w.kind === 'shot' ? .85 : 1) + (e.spread * .06 + Math.min(sp, 8) * .006) * (1 - e.crouch * .35)); spawnBullet(mx, y, mz, Math.sin(yw), Math.cos(yw), w, e); }
   if (MX.campaign) heardShot(e);
   e.ammo--; e.spread = Math.min(1, e.spread + .14); e.kick = 1; e.flashT = .05; e.firing = true; const zomT = !!(e.tgt && e.tgt.team === -1 && e.vis);                               // contra infectados cerca: fuego continuo (sin ráfagas ni pausas); contra otra facción, ráfagas y pausas tácticas
   e.fireCd = w.cd * (w.auto ? 1 : (zomT ? rr(1, 1.2) : rr(1.1, 1.7)));
@@ -1065,7 +1068,9 @@ function hitSrc(e, dx, dz) {                                                    
   const L = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (L < .01) { e.hitSrc = null; return; }
   e.hitSrc = { x: e.p.x - dx / L * 10 + rr(-2.5, 2.5), z: e.p.z - dz / L * 10 + rr(-2.5, 2.5) };
 }
+const TTK = /[?&]ttk=0\b/.test(location.search) ? 1 : .8;                         // v4: tiempo para matar algo mayor (balas a personas ×0,8; ?ttk=0 lo desactiva). No afecta a explosiones ni a muros
 MX.hit = (e, dmg, from, dx, dz, w, src) => {
+  if (MX.campaign && w && w.kind) dmg *= TTK;
   if (e.dead || e.inv > 0 || M.over || dmg <= 0) return;
   if (MX.combat && from && from.team !== undefined && from.team !== e.team) MX.combat('hit', e.p.x, e.p.z, from.team, e.team);   // mapa táctico: fuego contra esta facción (visible a cualquier distancia)
   const hm = !!(w && from && from.isPlayer && !e.isPlayer && e.team !== from.team);   // «hit» de confirmación: solo cuando una bala del jugador entra en un rival

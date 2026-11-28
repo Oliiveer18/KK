@@ -414,7 +414,7 @@ const WP = [
     rear: [0, -.12, -.04], fore: [0, -.08, .4], well: [0, -.14, .18], charge: [.05, .06, 0], magSize: [.06, .2, .09], rs: 1 },
   { name: 'PISTOLA', sid: 'P1', cs: 'C_9mm', mg: 'MAG_pistol', kind: 'pistol', max: 12, cd: .2, auto: false, pellets: 1, spr: .012, dmg: 25, kick: 1.5, shake: .06, muz: .34, tr: .5, ta: .35, rec: 1, push: .3, hap: [55, .55, .85],
     rear: [0, -.1, -.02], fore: [.02, -.12, 0], well: [0, -.14, -.02], charge: [0, .05, -.04], magSize: [.045, .13, .06], rs: 1.3 },
-  { name: 'ESCOPETA', sid: 'E1', cs: 'C_12ga', kind: 'shot', max: 6, cd: 1.0, auto: false, pellets: 8, spr: .16, dmg: 12, kick: 3, shake: .2, muz: .88, tr: .8, ta: .6, rec: 2, push: 1.3, hap: [130, 1, .7],
+  { name: 'ESCOPETA', sid: 'E1', cs: 'C_12ga', kind: 'shot', max: 6, cd: 1.0, auto: false, pellets: 8, spr: .13, dmg: 16, kick: 3, shake: .2, muz: .88, tr: .8, ta: .6, rec: 2, push: 1.3, hap: [130, 1, .7],
     rear: [0, -.1, -.04], fore: [0, -.07, .42], well: [0, -.1, .14], charge: [0, .04, .3], magSize: [.05, .05, .16], rs: 1, pump: true },
   /* ---- armas nuevas (valores PROVISIONALES de equilibrio; los sonidos son los definitivos) ---- */
   { name: 'REVÓLVER', sid: 'P2', look: 'revolver', kind: 'pistol', max: 6, cd: .5, auto: false, pellets: 1, spr: .008, dmg: 50, kick: 2.6, shake: .14, muz: .32, tr: .5, ta: .35, rec: 1.8, push: .7, hap: [90, .85, .8],
@@ -425,7 +425,7 @@ const WP = [
     rear: [0, -.1, -.03], fore: [0, -.08, .3], well: [0, -.14, .08], charge: [.05, .05, 0], magSize: [.045, .22, .07], rs: 1.05 },
   { name: 'PRECISIÓN', sid: 'F2', look: 'sniper', cs: 'C_762', mg: 'MAG_battle', kind: 'rifle', max: 10, cd: .7, auto: false, pellets: 1, spr: .004, dmg: 90, kick: 3.2, shake: .2, muz: 1.12, tr: .5, ta: .35, rec: 1.5, push: .6, hap: [110, 1, .6],
     rear: [0, -.12, -.06], fore: [0, -.08, .5], well: [0, -.14, .12], charge: [.05, .06, 0], magSize: [.055, .16, .08], rs: .8 },
-  { name: 'ESCOPETA SEMI', sid: 'E2', look: 'shot2', cs: 'C_12ga', kind: 'shot', max: 8, cd: .6, auto: false, pellets: 8, spr: .18, dmg: 9, kick: 2.4, shake: .17, muz: .9, tr: .6, ta: .45, rec: 1.5, push: 1, hap: [110, .9, .6],
+  { name: 'ESCOPETA SEMI', sid: 'E2', look: 'shot2', cs: 'C_12ga', kind: 'shot', max: 8, cd: .6, auto: false, pellets: 8, spr: .14, dmg: 12, kick: 2.4, shake: .17, muz: .9, tr: .6, ta: .45, rec: 1.5, push: 1, hap: [110, .9, .6],
     rear: [0, -.1, -.04], fore: [0, -.07, .4], well: [0, -.1, .14], charge: [0, .06, .1], magSize: [.05, .05, .16], rs: .95, act: true },
   { name: 'AMETRALLADORA', sid: 'H1', look: 'lmg', cs: 'C_556', mg: 'MAG_box', links: 'C_links', kind: 'rifle', max: 100, cd: .08, auto: true, pellets: 1, spr: .05, dmg: 15, kick: .9, shake: .09, muz: 1, tr: .18, ta: .15, rec: .45, push: 0, hap: [30, .15, .6],
     rear: [0, -.12, -.06], fore: [0, -.08, .5], well: [0, -.14, .12], charge: [.05, .08, 0], magSize: [.14, .14, .12], rs: .65 },
@@ -438,7 +438,7 @@ const BAL = {
   P1: { v: 95, ef: 7, max: 14, min: .5, drag: .22, pierce: .8 }, P2: { v: 115, ef: 9, max: 17, min: .6, drag: .2, pierce: 1.3 },
   S1: { v: 100, ef: 6, max: 12, min: .4, drag: .25, pierce: .8 }, S2: { v: 100, ef: 7, max: 14, min: .45, drag: .25, pierce: 1.1 },
   F1: { v: 150, ef: 12, max: 22, min: .6, drag: .2, pierce: 1.2 }, F2: { v: 230, ef: 18, max: 30, min: .9, drag: .1, pierce: 2.2 },
-  E1: { v: 85, ef: 3.5, max: 9, min: .1, drag: .35, pierce: .5 }, E2: { v: 85, ef: 3, max: 7, min: .1, drag: .35, pierce: .5 },
+  E1: { v: 85, ef: 5, max: 12, min: .1, drag: .35, pierce: .5 }, E2: { v: 85, ef: 5, max: 10, min: .1, drag: .35, pierce: .5 },
   H1: { v: 145, ef: 13, max: 24, min: .55, drag: .2, pierce: 1.2 }, H2: { v: 0, ef: 15, max: 15, min: 1, drag: 0, pierce: 1 }
 };
 WP.forEach(w => { w.bal = BAL[w.sid]; });
@@ -2565,6 +2565,7 @@ if (document.readyState === 'complete') requestAnimationFrame(frame); else windo
 <script src="defensa.js"></script>
 <script src="ofensiva.js"></script>
 <script src="persecucion.js"></script>
+<script src="reaparicion.js"></script>
 <script src="efectos.js"></script>
 <script src="estilo.js"></script>
 <script src="rendimiento.js"></script>

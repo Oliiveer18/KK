@@ -1,4 +1,4 @@
-"""Puestos de curación (?mapa=6): los grupos de camillas curan hasta 100 con un médico de la facción dentro y la zona despejada; el médico a pie sólo hasta 75; un enemigo cerca bloquea;
+"""Puestos de curación (?mapa=6&escala=.75): los grupos de camillas curan hasta 100 con un médico de la facción dentro y la zona despejada; el médico a pie sólo hasta 75; un enemigo cerca bloquea;
 los bots heridos y sin combate acuden al puesto activo; un médico va a un puesto con heridos esperando."""
 import os, sys, json
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('''()=>{menuOpen=true;MX.zom.noRestock=true;window.kz=()=>{for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}};kz();MX.pl.inv=1e9;for(let i=0;i<20;i++)update(1/60)}''')
     n = ev('()=>MX.stations.list.length'); print('puestos:', n)
     chk(n >= 8, 'hay puestos de curación en el mapa (%d)' % n)

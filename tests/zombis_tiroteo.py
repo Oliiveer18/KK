@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
     ev('()=>{ renderer.render=()=>{}; for(let i=0;i<60*20;i++){ time+=1/60; update(1/60); } }')
     for sid in ['F1', 'S1', 'E2', 'H1']:
         r = ev('''(sid)=>{ const M=MX.M; const bots=M.ents.filter(e=>e.team===1&&!e.dead&&!e.dwn&&!e.isPlayer&&e.st==='push'&&e.reloadT<0&&!e.vis&&!e.clsWait); const bot=bots[(Math.random()*bots.length)|0]; MX.setWeapon(bot, MX.WI[sid]); bot.gCount=0; bot.sCount=0;

@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('''()=>{menuOpen=true;MX.zom.noRestock=true;for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99};MX.pl.inv=1e9;
       for(const e of MX.ents){ if(e!==MX.pl){ e.p.set(-600,0,-600); e.inv=1e9; } } MX.pl.p.set(-340,0,-330); P.pos.set(-340,0,-330);
       window.done=0; window.item={x:-340,z:-328.5,label:'Prueba',time:2,tool:'palanca',key:'t1',done:()=>{window.done++}};

@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     def vuelta():
         return ev('''()=>{ renderer.render=()=>{}; const ST=MAPA.stream; const a0=[ST.poolHit,ST.poolMiss,ST.thawMs,ST.thawN]; MX.pl.inv=1e9; for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}
           const pts=[[-250,-250],[-100,-250],[-100,-100],[-250,-100],[-250,-250]]; let max=0; const fr=[];

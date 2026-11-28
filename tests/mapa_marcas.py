@@ -1,4 +1,4 @@
-"""Mapa táctico (?mapa=6): tocar el mapa pone una marca con ruta, distancia y tiempo; «Enviar escuadra» da la orden de avanzar (con el mando); «Borrar» la quita; tocar fuera cierra.
+"""Mapa táctico (?mapa=6&escala=.75): tocar el mapa pone una marca con ruta, distancia y tiempo; «Enviar escuadra» da la orden de avanzar (con el mando); «Borrar» la quita; tocar fuera cierra.
 Marcadores de puestos de curación y suministros en el mapa y los puestos en el minimapa."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('''()=>{menuOpen=true;MX.zom.noRestock=true;for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99};MX.pl.inv=1e9;for(let i=0;i<30;i++){time+=1/60;update(1/60)}; menuOpen=false}''')
     ev('()=>MX.mapToggle()'); pg.wait_for_timeout(200)
     chk(ev('()=>MX.mapOpen'), 'el mapa táctico se abre')
@@ -43,7 +43,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
     ev('()=>{ MX.mapDock(true); MX.mapToggle(); document.getElementById("invBtn").click(); }'); pg.wait_for_timeout(600)
     r = ev("""()=>{ const c=[...document.querySelectorAll('canvas')].find(c=>c.parentElement&&c.parentElement.style.zIndex==='12'); const m=c.getBoundingClientRect(), d=document.querySelector('dialog[open]').getBoundingClientRect(); return {mw:m.width, mr:m.right, ml:m.left, mt:m.top, mb:m.bottom, dl:d.left, h:innerHeight} }""")
     print(r)

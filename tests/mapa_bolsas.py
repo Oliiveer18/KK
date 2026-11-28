@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     r = ev('''()=>{ const M=MX.M, SQ=MX.SQ, C=MX.navComp(true); const bad=[]; const chk=(n,x,z)=>{ if(!MX.inMainNav(x,z)) bad.push(n+'@'+Math.round(x)+','+Math.round(z)); };
       for(const o of SQ.objs){ let ok=false; for(let r=0;r<=8&&!ok;r+=2) for(let a=0;a<6.3&&!ok;a+=.8) if(MX.inMainNav(o.x+Math.cos(a)*r,o.z+Math.sin(a)*r)) ok=true; if(!ok) bad.push('obj:'+(o.code||o.name)); }   /* el centro de un objetivo puede ser un obstáculo (monumento): basta una celda libre a ≤ 8 m */ for(const st of MX.stations.list) chk('puesto', st.x, st.z);
       for(const e of M.ents) if(!e.isPlayer && !e.clsWait) chk('bot:'+e.id, e.p.x, e.p.z); for(const t of (M.spawn||[])) for(const s of (Array.isArray(t)?t:[t])) if(s&&s.x!==undefined) chk('spawn', s.x, s.z);

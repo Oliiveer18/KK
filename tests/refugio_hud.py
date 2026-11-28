@@ -10,7 +10,7 @@ IDS = ['miniMap', 'domScore', 'sqToast', 'cfgBtn', 'fps', 'invBtn', 'sqPanel', '
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     ctx = b.new_context(**p.devices['iPhone 13 landscape']); pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
     ev('''()=>{ MX.pl.inv=1e9; const z=MX.ECO.zoneOf(MX.pl.team); MX.pl.p.set(z.x,0,z.z-1); P.pos.set(z.x,0,z.z-1); MX.ECO.addCarry(MX.pl,'hierro',8); MX.SQ.toast('Prueba de aviso');
       const R=MX.REF; R.seg[1].forEach((s,i)=>{ if(i%3) s.hp=s.maxHp*.5 }); R.seg[2].forEach(s=>s.hp=s.maxHp*.12); R.atkT[1]=MX.M.t+30; for(let i=0;i<60;i++) update(1/60) }''')
     pg.wait_for_timeout(600)

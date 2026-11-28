@@ -1,4 +1,4 @@
-"""Carga progresiva del distrito (?mapa=6&progresivo=1, que es lo que ve el jugador real): al empezar aparece una pantalla con barra que avanza por
+"""Carga progresiva del distrito (?mapa=6&escala=.75&progresivo=1, que es lo que ve el jugador real): al empezar aparece una pantalla con barra que avanza por
 pasos (calles y edificios → materiales → objetos soldados → lotes → sombreados) y desaparece al terminar; el juego no corre mientras carga y, al acabar,
 la partida queda igual que con la carga de una vez (objetos soldados y en lotes, sin sombreados por compilar)."""
 import os, sys
@@ -10,7 +10,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&progresivo=1'); pg.wait_for_timeout(1000)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&progresivo=1'); pg.wait_for_timeout(1000)
     ev('''()=>{window.__seen=[];window.__t=[];const mo=new MutationObserver(()=>{const t=document.getElementById('loadTxt'),p=document.getElementById('loadPct');if(t&&p){const s=t.textContent+'|'+p.textContent;if(__seen[__seen.length-1]!==s)__seen.push(s)}});
       mo.observe(document.body,{subtree:true,childList:true,characterData:true});window.__p=begin()}''')
     pg.wait_for_timeout(50); vis = ev("!!document.getElementById('loadUI')")

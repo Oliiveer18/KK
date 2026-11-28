@@ -10,7 +10,7 @@ def run(q):
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-        pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6' + q); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2000)
+        pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75' + q); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2000)
         r = ev('''()=>{ renderer.render=()=>{}; let sd=777; Math.random=()=>{sd=(sd*1664525+1013904223)>>>0; return sd/4294967296};
           const bs=OBJ.buildings.filter(b=>b.props&&b.props.length>25).slice(0,40).filter((b,i)=>i%10===0).slice(0,4); const out=[];
           for(const b of bs){ const x=b.x,z=b.z; P.pos.set(x+12,0,z); for(let k=0;k<5;k++){time+=1/60;update(1/60)}

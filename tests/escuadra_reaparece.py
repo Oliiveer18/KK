@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     r = ev('''()=>{ renderer.render=()=>{}; const M=MX.M, pl=MX.pl, s=pl.sqd; const kz=()=>{for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}};
       s.playerLead=true; s.order={type:'follow'}; for(let i=0;i<120;i++){ kz(); time+=1/60; update(1/60); }
       pl.inv=0; MX.hit(pl,1e6,null,0,0,undefined,'TEST'); for(let i=0;i<30;i++){ kz(); time+=1/60; update(1/60); } const perdido={lead:s.playerLead, lost:!!s.plLost, pl:pl.dead||pl.dwn};

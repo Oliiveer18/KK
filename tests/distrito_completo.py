@@ -1,4 +1,4 @@
-"""Distrito completo (?mapa=6, v3 simétrico): 11 tipos de edificio (4 de cada objetivo propio, uno por facción), casas, retenes y atascos; sin solapes; refugios con salida y todos los puntos de interés alcanzables a pie desde los 4 refugios."""
+"""Distrito completo (?mapa=6&escala=.75, v3 simétrico): 11 tipos de edificio (4 de cada objetivo propio, uno por facción), casas, retenes y atascos; sin solapes; refugios con salida y todos los puntos de interés alcanzables a pie desde los 4 refugios."""
 import os, sys, time
 from playwright.sync_api import sync_playwright
 bad = 0; errs = []
@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_page(viewport={'width': 1200, 'height': 800}); pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000)
     t = ev('()=>{const t=performance.now();begin();return Math.round(performance.now()-t)}'); pg.wait_for_timeout(1500)
     r = ev('''()=>{const D=MAPA.built,c={};for(const b of OBJ.buildings)c[b.kind]=(c[b.kind]||0)+1;let m=0;scene.traverse(o=>{if(o.isMesh)m++});
       const ps=props.filter(p=>!p.dead&&p.hx!==undefined);let ov=0,out=0;const E=.05;

@@ -11,7 +11,7 @@ MIN = {'PLAZA': dict(obj=28, cov3=.80, dirs=8), 'FAB': dict(obj=20, cov3=.65, di
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     R = ev('''()=>{ const out=[]; const cov=(x,z,R)=>{ let best=1e9; for(const b of boxesIn(x-R,z-R,x+R,z+R)){ const p=b.prop; const h=p?p.h:(b.wall?2.5:0); if(h<.9) continue; if(p&&p.dead) continue; const dx=Math.max(Math.abs(x-b.x)-b.hx,0), dz=Math.max(Math.abs(z-b.z)-b.hz,0); const d=Math.hypot(dx,dz); if(d<best)best=d } return best };
       for(const o of MX.SQ.objs){ if(o.id==='REF') continue; const r=o.r; let alt=0,baj=0; const tipos={}; for(const p of props){ if(p.dead)continue; if(Math.hypot(p.x-o.x,p.z-o.z)>r+4) continue; if(p.h>=1.5)alt++; else if(p.h>=.9)baj++; if(p.h>=.9) tipos[p.type]=(tipos[p.type]||0)+1 }
         let n=0,c=0; for(let x=-r;x<=r;x+=1.5) for(let z=-r;z<=r;z+=1.5){ if(x*x+z*z>r*r) continue; if(!MX.navAt(o.x+x,o.z+z)) continue; n++; if(cov(o.x+x,o.z+z,3)<=3) c++ }

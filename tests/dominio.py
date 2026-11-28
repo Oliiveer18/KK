@@ -1,4 +1,4 @@
-"""Dominio de ubicaciones (campaña, ?mapa=6), como en los juegos de dominio: un punto neutral se captura quedándose dentro 10 s; uno enemigo primero se
+"""Dominio de ubicaciones (campaña, ?mapa=6&escala=.75), como en los juegos de dominio: un punto neutral se captura quedándose dentro 10 s; uno enemigo primero se
 neutraliza (10 s) y después se captura (10 s); con enemigos dentro queda DISPUTADO y se congela; al salir lo avanzado baja poco a poco; cada 5 s cada
 facción suma 1 punto por punto propio y 2 por común, y la primera en llegar a la META gana (pantalla de fin). Barra de captura y marcador en pantalla."""
 import os, sys
@@ -10,7 +10,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('''()=>{menuOpen=true;MX.zom.noRestock=true;for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}const pl=MX.pl;pl.inv=1e9;pl.hp=1e9;
       /* sólo el jugador cerca de los puntos de prueba: el resto de combatientes, lejos y quietos */
       window.park=()=>{for(const e of MX.ents)if(!e.isPlayer){e.p.set(470+(e.team*3),0,470);e.inv=1e9}};

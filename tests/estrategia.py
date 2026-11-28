@@ -10,7 +10,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
     r = ev('''(MIN)=>{ renderer.render=()=>{}; const N=Math.round(MIN*3600), fr=[], out={samples:[], refuerzo:0, firstContact:-1, tact:{}, onpt:[]}; const M=MX.M, SQ=MX.SQ; const seen=new Set();
       const cd={}; const ob=SQ.objs.filter(o=>o.id!=='REF'); const last=new Map(); out.ev={}; out.shots=0; out.blind=0;
       for(let i=0;i<N;i++){ time+=1/60; const t0=performance.now(); update(1/60); fr.push(performance.now()-t0);

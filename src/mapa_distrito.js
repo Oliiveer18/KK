@@ -48,7 +48,7 @@ MAPA.data.M2 = function () {
   /* ESCALA del mapa (un solo valor): 0,75 = 750 × 750 m; 1 = el mapa original de 1 km (?escala=1). Las posiciones del diseño (calles, refugios, zonas, objetivos) se llevan al mapa con P();
      los tamaños de edificios y objetos no cambian. Dentro de la ronda exterior (375) todo se escala por igual; fuera de ella los primeros 60 m se conservan (portones, patios y recintos
      de los objetivos de borde) y el resto se comprime hasta el borde. A() escala longitudes a lo largo de una calle. */
-  const ESC = (typeof location !== 'undefined' && +new URLSearchParams(location.search).get('escala')) || .75;
+  const ESC = (typeof location !== 'undefined' && +new URLSearchParams(location.search).get('escala')) || .6;
   const BQ = (125 * ESC - 60) / 65, BD = d => d <= 60 ? d : 60 + (d - 60) * BQ;
   const P = v => { const a = Math.abs(v), r = a <= 375 ? a * ESC : 375 * ESC + BD(a - 375); return v < 0 ? -r : r; }, A = v => v < 20 ? v : v * ESC;
   const half = Math.round(P(500)), PI = Math.PI, H = PI / 2;

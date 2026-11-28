@@ -1,4 +1,4 @@
-"""«Seguirme» (?mapa=6): la escuadra del jugador no se detiene por avistamientos. El jugador cruza el distrito a 7 m/s con infectados y enemigos por el camino y un contacto nuevo cada segundo (un compañero avista algo a 25 m):
+"""«Seguirme» (?mapa=6&escala=.75): la escuadra del jugador no se detiene por avistamientos. El jugador cruza el distrito a 7 m/s con infectados y enemigos por el camino y un contacto nuevo cada segundo (un compañero avista algo a 25 m):
 antes todos iban a posiciones de apoyo y se quedaban atrás hasta 235 m el 96 % del tiempo; ahora tienen que seguirlo (≤ 40 m en todo momento y ≤ 10 % del tiempo a más de 14 m)."""
 import os, sys, json
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     r = ev('''()=>{ renderer.render=()=>{}; const M=MX.M, pl=MX.pl; pl.inv=1e9; pl.hp=1e9; const s=pl.sqd; s.playerLead=true; s.order={type:'follow'}; 
       const mem=s.members.filter(m=>!m.isPlayer&&m.bot); const why={}; const lag=mem.map(()=>({max:0,t25:0,n:0})); let t=0;
       // el jugador cruza el distrito de refugio hacia la plaza y más allá a 7 m/s con infectados vivos

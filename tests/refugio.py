@@ -1,4 +1,4 @@
-"""Refugio compacto del distrito (?mapa=6): muro bajo de troncos en todo el perímetro (21 tramos), portón alto de dos hojas y tabique con puerta interior,
+"""Refugio compacto del distrito (?mapa=6&escala=.75): muro bajo de troncos en todo el perímetro (21 tramos), portón alto de dos hojas y tabique con puerta interior,
 igual en las 4 facciones; todo registrado como obras de su facción. El muro bajo cubre al que está pegado a él y agachado, que dispara por encima;
 las balas del atacante desde fuera chocan con el muro. Se mejora de troncos a piedra con las obras. La escuadra que defiende ocupa los puestos junto al muro."""
 import os, sys
@@ -10,7 +10,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true;MX.zom.noRestock=true;MX.pl.inv=1e9;MX.pl.hp=1e9}')
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true;MX.zom.noRestock=true;MX.pl.inv=1e9;MX.pl.hp=1e9}')
     r = ev('''()=>{const R=MAPA.built.info.refugeRects,c=R.map(q=>{const n={};for(const p of props){if(p.dead)continue;if(Math.abs(p.x-q.x)<=q.hx&&Math.abs(p.z-q.z)<=q.hz)n[p.type]=(n[p.type]||0)+1}return n});
       const per=R.map(q=>4*(q.hx+q.hz-1.2));return {c,per,sites:OBRAS.sites.length,fac:R.map(q=>OBRAS.sites.filter(s=>s.prop.faction===q.fac).length)}}''')
     print(r)

@@ -1,5 +1,5 @@
 """Objetos intactos fusionados (MAPA.lazify): cada objeto se dibuja con una malla por material y sus piezas se liberan; al tocarlo vuelve a tener sus
-piezas reales, idénticas. Comprueba en el distrito (?mapa=6), en la misma partida y desde 12 puntos, que la imagen es la misma píxel a píxel
+piezas reales, idénticas. Comprueba en el distrito (?mapa=6&escala=.75), en la misma partida y desde 12 puntos, que la imagen es la misma píxel a píxel
 (1) con piezas reales, (2) fusionado (salvo algún píxel suelto de borde por redondeo, ≤0,03 %) y (3) tras devolver las piezas a TODOS los objetos. Y que el juego sigue igual: una bala en un objeto fusionado
 deja su marca y lo daña, las puertas se abren, la madera se carboniza y el bidón explota; ahorra memoria y mallas."""
 import os, sys, io
@@ -23,7 +23,7 @@ def diff(A, B):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS)
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&nolazy'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&nolazy'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
     ev('''()=>{menuOpen=true;for(const el of [...document.body.children]){if(el!==renderer.domElement)el.style.visibility='hidden'}
       window.__orig=renderer.render.bind(renderer);renderer.render=()=>{};window.__off=camera.position.clone().sub(P.pos)}''')
     n0 = ev('()=>{let n=0;scene.traverse(o=>{if(o.isMesh&&!o.userData.lzInst)n++});return n}')
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     chk(n1 * 2 < n0, 'muchas menos mallas en la escena (%d → %d)' % (n0, n1))
     chk(abs(n2 - n0) <= n0 * .002, 'al despertar vuelven todas las piezas (%d → %d)' % (n0, n2))
     # comportamiento con objetos fusionados (otra partida, ya fusionada al cargar)
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true;MX.pl.inv=1e9;MX.pl.hp=1e9}')
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true;MX.pl.inv=1e9;MX.pl.hp=1e9}')
     r = ev('''()=>{const lz=props.filter(p=>p.lz).length;const f=props.find(p=>p.lz&&p.type==='fence');const n0=f.g.children.length;P.pos.set(f.x,0,f.z-6);
       BUL.forEach(q=>{q.on=false});spawnBullet(f.x,.5,f.z-3,0,1,WP[1],null);for(let i=0;i<30;i++)updateBullets(1/60);
       const d=props.find(p=>p.lz&&p.o&&p.o.leaves&&!p.open);const dn=d.g.children.length;OBJ.setOpen(d,true,true);

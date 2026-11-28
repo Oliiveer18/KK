@@ -1,4 +1,4 @@
-"""Cuerpo a cuerpo (?mapa=6): un bot sano con el enemigo a la vista a menos de 7 m no se queda clavado como una torreta. 20 bots rivales, uno a uno, a 2 m de un jugador agachado tras una cobertura baja:
+"""Cuerpo a cuerpo (?mapa=6&escala=.75): un bot sano con el enemigo a la vista a menos de 7 m no se queda clavado como una torreta. 20 bots rivales, uno a uno, a 2 m de un jugador agachado tras una cobertura baja:
 la racha media más larga sin moverse tiene que ser corta, y casi ninguno puede pasar de 3 s quieto (reposicionan tras la cobertura, rodean si no tienen línea de tiro y salen de «cubrirse» si el enemigo está encima)."""
 import os, sys, json
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     r = ev('''()=>{ renderer.render=()=>{}; const M=MX.M, pl=MX.pl; const kz=()=>{ for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99} }; kz(); const A=MX.SQ.objs.find(o=>o.code==='A');
       const covers=props.filter(q=>!q.dead&&(q.type==='sandbags'||q.type==='jersey')&&Math.hypot(q.x-A.x,q.z-A.z)<40).slice(0,3);
       const foes=M.ents.filter(e=>!e.isPlayer&&e.team!==pl.team&&!e.dead).slice(0,20); for(const e of M.ents) if(!e.isPlayer && !foes.includes(e)){ e.p.set(-600,0,-600); e.inv=1e9; }

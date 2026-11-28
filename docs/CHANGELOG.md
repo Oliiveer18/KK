@@ -519,3 +519,10 @@ El refugio ya no puntúa por existir (sigue dando reaparición, armería y sumin
 - Los módulos v4 usaban posiciones que los bots no pueden conocer (visión real ≈ 13 × 8 m). Ahora: el rescatador solo se interrumpe por lo que **ve** (un enemigo, o un infectado que lo persigue a < 12 m); el reciclaje, el nivel de alerta del refugio y la granada a la brecha usan `SQ.knows(equipo, enemigo, edad)` (lo ha visto la facción hace poco); los infectados cuentan solo si persiguen de cerca.
 - **Persecución** (`src/persecucion.js`, `MX.HUNT`): si un enemigo visto (herido o que acaba de matar a un aliado) desaparece de la vista —p. ej. se mete en una casa—, los 2–3 bots libres más cercanos a donde se le vio por última vez van a rematarlo; también los de la escuadra del jugador sin alejarse más de 35 m de él. Si nunca se le vio, nadie lo busca. Test `persecucion.py`. `?nopersecucion` lo desactiva.
 - `defensa_refugio.py` ahora marca como «visto» al enemigo (antes la defensa lo sabía sin verlo).
+
+## Mapa a 600 m, escopetas, tiempo para matar, atascos y reaparición (plan de equilibrio)
+- **Escala del mapa por defecto 0,6** (600 m; diagonal entre refugios ≈ 800 m, antes 963). `?escala=` sigue funcionando; los tests de coordenadas fijas usan `&escala=.75`.
+- **Escopetas:** daño por perdigón ×1,35 (E1 12→16, E2 9→12), alcance eficaz 3–3,5 → 5 m y máximo → 10–12 m, menos dispersión (.16/.18 → .13/.14). Para los bots, dispersión ×0,85. No se toca la cadencia.
+- **Tiempo para matar:** balas a personas ×0,8 en campaña (`?ttk=0` lo desactiva); explosiones, infectados y muros no cambian.
+- **Atascos:** un paso lateral a los 3,5 s antes del aviso (rodear a un compañero quieto o una esquina); la medición de la partida simulada ya no cuenta como atascado al bot a < 2,2 m de su destino (esperando).
+- **Reaparecer en puntos propios** (`src/reaparicion.js`, `MX.RP`): muerto, ◀ ▶ (teclado), cruceta ←→ o tocar el aviso eligen entre tu refugio y los puntos de tu facción que no tengan enemigos vistos a < 30 m; 3 s de protección. Test `reaparicion.py`.

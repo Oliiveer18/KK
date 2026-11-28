@@ -16,7 +16,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc', '--enable-precise-memory-info'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&look=d&progresivo=1'); pg.wait_for_timeout(1500); ev('begin()'); pg.wait_for_function('()=>!document.getElementById("loadUI")', timeout=120000); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&look=d&progresivo=1'); pg.wait_for_timeout(1500); ev('begin()'); pg.wait_for_function('()=>!document.getElementById("loadUI")', timeout=120000); pg.wait_for_timeout(1500)
     prog0 = ev('()=>renderer.info.programs.length')
     heap0 = ev('()=>{ gc(); return Math.round(performance.memory.usedJSHeapSize/1e6) }')
     # dibujo en tres zonas (refugio, calle, plaza)

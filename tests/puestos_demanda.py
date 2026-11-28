@@ -8,7 +8,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('''()=>{menuOpen=true;window.kz=()=>{for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}};kz();MX.pl.inv=1e9;for(let i=0;i<20;i++)update(1/60)}''')
     r = ev('''()=>{ const ST=MX.stations.list, E=MX.ents, pl=MX.pl, T=pl.team; const st=ST.filter(q=>q.n>=2).sort((a,b)=>Math.hypot(a.x+60,a.z+60)-Math.hypot(b.x+60,b.z+60))[0];
       const mates=E.filter(e=>e!==pl&&e.team===T&&!e.dead&&(!e.sqd||!e.sqd.playerLead)); const med=mates.find(e=>e.cls==='med'); const hurt=mates.filter(e=>e!==med&&e.cls!=='med').slice(0,3);

@@ -10,7 +10,7 @@ PUNTOS = [(-445, -445), (0, -312), (-30, -30), (0, 0), (250, 250), (-187, -187),
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&look=d&progresivo=1'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_function('()=>!document.getElementById("loadUI")', timeout=120000); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&look=d&progresivo=1'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_function('()=>!document.getElementById("loadUI")', timeout=120000); pg.wait_for_timeout(1500)
     ev('()=>{ MX.pl.inv=1e9; for(let i=0;i<120;i++){ time+=1/60; update(1/60); } }')
     tot = {'cull': [0, 0], 'full': [0, 0]}; dif_total = 0
     for (x, z) in PUNTOS:

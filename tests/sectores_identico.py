@@ -1,4 +1,4 @@
-"""La optimización por sectores (MAPA.cull) no cambia la imagen: en el distrito completo (?mapa=6) se dibuja el mismo fotograma con los sectores
+"""La optimización por sectores (MAPA.cull) no cambia la imagen: en el distrito completo (?mapa=6&escala=.75) se dibuja el mismo fotograma con los sectores
 recortados y con todo el mapa visible, desde varios puntos (refugio, calles, plaza, bosque, fábrica, borde), y se comparan píxel a píxel.
 También comprueba que el precalentado reducido no deja shaders sin compilar y que el recorte deja fuera la mayor parte del mapa (si no, no ahorraría nada)."""
 import os, sys, io
@@ -13,7 +13,7 @@ PUNTOS = [(-445, -445), (-445, -400), (0, -312), (-30, -30), (0, 0), (-330, -440
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(2500)
     ev('''()=>{menuOpen=true;for(const el of [...document.body.children]){if(el!==renderer.domElement)el.style.visibility='hidden'}
       window.__orig=renderer.render.bind(renderer);renderer.render=()=>{};window.__off=camera.position.clone().sub(P.pos)}''')
     peor = 0; vis = []; prog0 = ev('renderer.info.programs.length')

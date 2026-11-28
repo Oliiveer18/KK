@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 844, 'height': 390}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
     ev('''()=>{ const D=MX.DR; D.on=true; window.__t=performance.now()+1e6; window.feed=(ms,gen)=>{ const n=Math.round(ms/16.7); for(let i=0;i<n;i++){ window.__t+=16.7; MX.dinRes(window.__t, gen(i)) } return renderer.getPixelRatio()/D.base }; D.base=0; MX.dinRes(window.__t,16); }''')
     r = ev('()=>feed(20000,i=>i%2?22:11)')
     chk(r >= .999, 'dos tipos de fotograma alternados (11 y 22 ms: media 16,5 ms = 60 fps) durante 20 s: no baja (×%.2f)' % r)

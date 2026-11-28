@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
     page = browser.new_page()
-    page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?mapa=6&bots=4')
+    page.goto((Path(__file__).resolve().parents[1]/'index.html').as_uri()+'?mapa=6&escala=.75&bots=4')
     page.evaluate('begin()')
     print(page.evaluate("""() => {
       const check=(ok,msg)=>{if(!ok)throw Error(msg)};

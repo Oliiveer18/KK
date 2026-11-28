@@ -44,6 +44,7 @@ function places() {
   for (const p of PL.shared) PL.all.push(p); for (const L of PL.own) for (const p of L) PL.all.push(p);
   return PL;
 }
+MX.navNear = (x, z) => navNear(x, z);
 const navNear = (x, z) => { if (navAt(x, z)) return { x, z }; for (let r = 1; r <= 10; r += 1.5) for (let a = 0; a < 6.28; a += .5) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (navAt(px, pz)) return { x: px, z: pz }; } return { x, z }; };
 
 /* ---------- altas y bajas ---------- */

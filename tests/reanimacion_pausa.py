@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
     ev('''()=>{ MX.zom.noRestock=true; window.kz=()=>{for(const z of MX.zom.list){z.dead=true;z.st='dead';z.deadT=99}}; kz(); for(const e of MX.ents) if(e!==MX.pl&&e.team!==0){e.p.set(-600,0,-600);e.inv=1e9}
       window.run=(s)=>{ for(let i=0;i<60*s;i++){ kz(); time+=1/60; update(1/60) } };
       const pl=MX.pl; pl.p.set(-100,0,100); P.pos.set(-100,0,100); window.bot=MX.ents.find(e=>e.team===0&&!e.isPlayer); window.others=MX.ents.filter(e=>e.team===0&&!e.isPlayer&&e!==bot); others.forEach(e=>e.p.set(-300,0,300));

@@ -19,7 +19,7 @@ def simulate(browser, html):
       Math.random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
       const raf=window.requestAnimationFrame;
       window.requestAnimationFrame=fn=>fn.name==='frame'?0:raf.call(window,fn);""")
-    page.goto(html.resolve().as_uri()+'?mapa=6', timeout=120000)
+    page.goto(html.resolve().as_uri()+'?mapa=6&escala=.75', timeout=120000)
     print("Cargando", html.name, flush=True)
     page.evaluate('begin()')
     print("Distrito cargado", flush=True)

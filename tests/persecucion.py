@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&nodefensa'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&nodefensa'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(800)
     ev('''()=>{ MX.zom.noRestock=true; window.kz=()=>{for(const z of MX.zom.list){z.dead=true;z.st='dead'}}; kz(); MX.pl.inv=1e9; MX.pl.p.set(-100,0,100); P.pos.set(-100,0,100);
       window.park=()=>{ for(const e of MX.ents) if(e!==MX.pl&&e!==foe&&!B.includes(e)){ e.p.set(e.team===0?-330:(e.team===1?330:(e.team===2?-330:300)),0,e.team===0?-330:(e.team===1?-330:330)); e.inv=1e9 } };
       window.B=MX.ents.filter(e=>e.team===0&&!e.isPlayer&&(!e.sqd||!e.sqd.playerLead)).slice(0,4); window.foe=MX.ents.find(e=>e.team===1&&!e.isPlayer);
