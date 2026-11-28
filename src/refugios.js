@@ -8,7 +8,7 @@
    Sin refugio, sin puntos y sin soldados vivos queda eliminada (el jugador observa). Los refugios ya no se capturan: se destruyen. */
 (function () {
 const M = MX.M, SQ = MX.SQ, ECO = MX.ECO, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-ECO.wallHp = 14000; ECO.gateHp = 11000; ECO.warehouseHp = 9000; ECO.dmgMuro = { bullet: 1, blast: .08, blastDecay: .6, blastWindow: 12, fire: .15 };
+ECO.wallHp = 11500; ECO.gateHp = 9000; ECO.warehouseHp = 7500; ECO.dmgMuro = { bullet: 1, blast: .08, blastDecay: .6, blastWindow: 12, fire: .15 };
 const REF = { seg: [[], [], [], []], ware: [null, null, null, null], dmgBy: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], destroyed: [false, false, false, false], pct: [100, 100, 100, 100], atkT: [-99, -99, -99, -99],
   eliminated: [false, false, false, false], wave: [{ t: -99, n: 0 }, { t: -99, n: 0 }, { t: -99, n: 0 }, { t: -99, n: 0 }], key: null, on: !/[?&]norefugios\b/.test(location.search), pts: [0, 0, 0, 0], awarded: false, wareLost: [false, false, false, false], tick: 0 };
 MX.REF = REF;

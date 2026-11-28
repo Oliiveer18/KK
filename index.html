@@ -9268,7 +9268,7 @@ LG.reset = () => { for (const e of M.ents) { e.lg = null; e.lgCool = 0; e.work =
    Sin refugio, sin puntos y sin soldados vivos queda eliminada (el jugador observa). Los refugios ya no se capturan: se destruyen. */
 (function () {
 const M = MX.M, SQ = MX.SQ, ECO = MX.ECO, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-ECO.wallHp = 14000; ECO.gateHp = 11000; ECO.warehouseHp = 9000; ECO.dmgMuro = { bullet: 1, blast: .08, blastDecay: .6, blastWindow: 12, fire: .15 };
+ECO.wallHp = 11500; ECO.gateHp = 9000; ECO.warehouseHp = 7500; ECO.dmgMuro = { bullet: 1, blast: .08, blastDecay: .6, blastWindow: 12, fire: .15 };
 const REF = { seg: [[], [], [], []], ware: [null, null, null, null], dmgBy: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], destroyed: [false, false, false, false], pct: [100, 100, 100, 100], atkT: [-99, -99, -99, -99],
   eliminated: [false, false, false, false], wave: [{ t: -99, n: 0 }, { t: -99, n: 0 }, { t: -99, n: 0 }, { t: -99, n: 0 }], key: null, on: !/[?&]norefugios\b/.test(location.search), pts: [0, 0, 0, 0], awarded: false, wareLost: [false, false, false, false], tick: 0 };
 MX.REF = REF;
@@ -9352,7 +9352,7 @@ const rs = MX.restart; if (rs) MX.restart = function () { const r = rs.apply(thi
    Los costes están en ECO.cost / ECO.mej y se calibran con partidas simuladas (F13). */
 (function () {
 const M = MX.M, SQ = MX.SQ, ECO = MX.ECO, REF = MX.REF, INT = MX.INT, MATS = ECO.MATS;
-ECO.wallHpLv = [0, 14000, 22400, 35000]; ECO.gateHpLv = [0, 11000, 17600, 27500];
+ECO.wallHpLv = [0, 11500, 22400, 35000]; ECO.gateHpLv = [0, 9000, 17600, 27500];
 ECO.rep = { hpps: 450, rebuildT: 12, hitEvery: .5, maxEng: 3, near: 50 };
 ECO.cost = { reparar: { madera: 2.4, piedra: 1 }, reconstruir: { madera: 36, piedra: 12 } };       // reparar: por cada 1.000 de vida; reconstruir: base (luego se repara)
 ECO.mej = {

@@ -7,7 +7,7 @@
    Los costes están en ECO.cost / ECO.mej y se calibran con partidas simuladas (F13). */
 (function () {
 const M = MX.M, SQ = MX.SQ, ECO = MX.ECO, REF = MX.REF, INT = MX.INT, MATS = ECO.MATS;
-ECO.wallHpLv = [0, 14000, 22400, 35000]; ECO.gateHpLv = [0, 11000, 17600, 27500];
+ECO.wallHpLv = [0, 11500, 22400, 35000]; ECO.gateHpLv = [0, 9000, 17600, 27500];
 ECO.rep = { hpps: 450, rebuildT: 12, hitEvery: .5, maxEng: 3, near: 50 };
 ECO.cost = { reparar: { madera: 2.4, piedra: 1 }, reconstruir: { madera: 36, piedra: 12 } };       // reparar: por cada 1.000 de vida; reconstruir: base (luego se repara)
 ECO.mej = {
