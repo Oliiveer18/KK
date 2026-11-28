@@ -53,6 +53,7 @@ SQ.goalFor = e => {
 let t1 = 0, t2 = 0; const sqUpdate = SQ.update;
 SQ.update = dt => {
   sqUpdate(dt); if (!MX.campaign || !DEF.on || !REF.built) return;
+  for (const e of M.ents) if (e.gar && e.supp > .25) e.supp = .25;                    // la guarnición tras el muro no se agacha ni se cubre por la supresión: el muro ya la protege
   t1 += dt; if (t1 >= 1) { t1 = 0; evalLevels(); throwAtBreach(); } t2 += dt; if (t2 >= 2) { t2 = 0; garrison(); }
 };
 const rs = MX.restart; if (rs) MX.restart = function () { const r = rs.apply(this, arguments); for (let t = 0; t < 4; t++) { DEF.level[t] = 0; DEF.lastG[t] = -99; DEF.redT[t] = 0; for (const k in DEF.stats) DEF.stats[k][t] = 0; } for (const e of M.ents) { e.gar = null; e.garCool = 0; } return r; };

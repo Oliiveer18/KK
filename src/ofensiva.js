@@ -21,8 +21,10 @@ function pickRivals() {
   OFF.rivalT = M.t;
 }
 const maxSq = t => (M.t > OFF.t0 + 180 ? 2 : 1) + (OFF.rival[t] >= 0 && SQ.score[OFF.rival[t]] === Math.max(...SQ.score) && M.t > OFF.t0 + 600 ? 1 : 0);
-function segTarget(rv, from) {                                                       // tramo vivo más cercano (a la posición de la escuadra); evita el portón
-  let b = null, bd = 1e9; for (const p of REF.seg[rv]) { if (p.dead || !p.ref || /^gate/.test(p.ref.spec.type)) continue; const d = dist(p.ref.spec, from); if (d < bd) { bd = d; b = p; } } return b;
+function segTarget(rv, from, t) {                                                     // tramo vivo con mejor relación: cerca, ya dañado y con pocos defensores VISTOS a < 14 m (nunca el portón)
+  let b = null, bs = 1e9; for (const p of REF.seg[rv]) { if (p.dead || !p.ref || /^gate/.test(p.ref.spec.type)) continue; const sp = p.ref.spec; let def = 0;
+    if (t !== undefined) for (const e of M.ents) if (e.team === rv && !e.dead && !e.dwn && dist(e.p, sp) < 14 && SQ.knows(t, e, 15)) def++;
+    const sc = dist(sp, from) + def * 9 - (1 - p.hp / p.maxHp) * 45; if (sc < bs) { bs = sc; b = p; } } return b;
 }
 function startWave(t) {
   const rv = OFF.rival[t]; if (rv < 0) return false; const r = rect(rv); if (!r) return false;
@@ -36,12 +38,13 @@ function startWave(t) {
   return beginSiege(t, s, rv);
 }
 function beginSiege(t, s, rv) {
-  const seg = segTarget(rv, s.leader.p); if (!seg) return false;
-  const w = { team: t, rv, s, seg, t0: M.t, n0: s.members.filter(alive).length, init: s.members.filter(alive), pos: new Map() }; OFF.siege.push(w); s.siege = w; OFF.stats.sieges[t]++;
+  const seg = segTarget(rv, s.leader.p, t); if (!seg) return false;
+  const w = { team: t, rv, s, seg, dmg0: REF.dmgBy[rv][t], shots0: OFF.stats.shots[t], t0: M.t, n0: s.members.filter(alive).length, init: s.members.filter(alive), pos: new Map() }; OFF.siege.push(w); s.siege = w; OFF.stats.sieges[t]++;
   s.mission = { type: 'attack', x: seg.ref.spec.x, z: seg.ref.spec.z, name: 'asedio · refugio ' + teamName(rv), role: 'siege' }; s.missionT = M.t; s.ap = null;
   return true;
 }
 function endSiege(w, why) {
+  (OFF.log || (OFF.log = [])).push({ t: Math.round(w.t0), team: w.team, rv: w.rv, dur: Math.round(M.t - w.t0), arr: w.arr ? Math.round(w.arr - w.t0) : null, why, n0: w.init.length, alive: w.init.filter(alive).length, shots: OFF.stats.shots[w.team] - w.shots0, dmg: Math.round(REF.dmgBy[w.rv][w.team] - w.dmg0), reinf: !!w.reinf }); if (OFF.log.length > 60) OFF.log.shift();
   (OFF.stats.end || (OFF.stats.end = {}))[why] = ((OFF.stats.end || {})[why] || 0) + 1;
   const i = OFF.siege.indexOf(w); if (i >= 0) OFF.siege.splice(i, 1); if (w.s) { w.s.siege = null; w.s.wave = null; w.s.mission = { type: 'hold' }; w.s.missionT = M.t - 999; w.s.ap = null; }
   for (const e of w.init || []) e.siege = null; if (why === 'retirada') OFF.stats.retreats[w.team]++; OFF.next[w.team] = M.t + 150;
@@ -55,9 +58,14 @@ function siegeTick(dt) {
     const s = w.s, rv = w.rv, mem = w.init.filter(alive);
     if (REF.destroyed[rv] || REF.eliminated[rv]) { endSiege(w, 'fin'); continue; } if (!SQ.list.includes(s)) { endSiege(w, 'escuadra'); continue; }
     if (mem.length * 5 < w.init.length * 2) { endSiege(w, 'retirada'); continue; } const ready = mem.filter(e => breaker(e) && e.sitePos && dist(e.p, e.sitePos) < 3.5).length; if (ready >= 2 && !w.arr) w.arr = M.t; if ((w.arr && M.t - w.arr > 420) || M.t - w.t0 > 660) { endSiege(w, 'tiempo'); continue; }
-    if (w.seg.dead) { const nx = segTarget(rv, w.seg.ref.spec); if (!nx) { endSiege(w, 'fin'); continue; } w.seg = nx; w.pos.clear(); }
+    if (w.seg.dead) { const nx = segTarget(rv, w.seg.ref.spec, w.team); if (!nx) { endSiege(w, 'fin'); continue; } w.seg = nx; w.pos.clear(); }
+    if (!w.reinf && w.arr && M.t - w.arr > 20 && w.seg.hp < w.seg.maxHp * .85 && OFF.siege.filter(q => q.team === w.team).length <= 1) reinforce(w);
     mem.forEach((e, k) => { if (e.isPlayer) return; let p = w.pos.get(e); if (!p) { p = sitePos(w, e, k, mem.length); w.pos.set(e, p); } e.siege = w; e.sitePos = p; });
   }
+}
+function reinforce(w) {                                                              // un segundo grupo se suma al asedio cuando ya hay un tramo dañado
+  w.reinf = true; const t = w.team, r = rect(w.rv); const c = SQ.list.filter(q => q.team === t && !q.playerLead && !q.siege && q.leader && !q.members.includes(MX.pl) && q.mission && q.mission.type !== 'defend' && q.kind !== 'guarnicion' && q.members.filter(e => alive(e) && breaker(e)).length >= 2).sort((a, b) => dist(a.leader.p, r) - dist(b.leader.p, r))[0];
+  if (!c) return; for (const e of c.members) if (alive(e) && !e.isPlayer && !w.init.includes(e)) w.init.push(e); w.pos.clear();
 }
 function shootTick(dt) {                                                             // cadencia propia: ráfagas de 7 disparos y una pausa (≈ 65 % de actividad)
   for (const w of OFF.siege) { const sp = w.seg.ref.spec; for (const e of w.init) {

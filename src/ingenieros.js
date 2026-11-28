@@ -52,8 +52,9 @@ function destroyPropSilent(p) {                                                 
 }
 
 /* ---------- trabajos ---------- */
+const recent = t => M.t - REF.atkT[t] < 25;                                            // tras un ataque los ingenieros esperan 25 s antes de volver al muro
 function pickJob(team, e) {
-  if (REF.attacked(team)) return null; const S = REF.seg[team], st = ECO.stock[team];
+  if (recent(team)) return null; const S = REF.seg[team], st = ECO.stock[team];
   let best = null, bs = 1e9; const z = ECO.zoneOf(team);
   const taken = p => { for (const o of M.ents) if (o.eng && o !== e && o.eng.p === p && !o.dead) return true; return false; };
   for (const p of S) { if (taken(p) || (p.ref.unreach && M.t - p.ref.unreach < 60)) continue; if (p.dead) { if (canAfford(team, costOf(ECO.cost.reconstruir))) { const d = z ? Math.hypot(p.ref.spec.x - z.x, p.ref.spec.z - z.z) : 0; if (d - 1000 < bs) { bs = d - 1000; best = { k: 'rebuild', p }; } } }
@@ -74,7 +75,7 @@ function stopJob(e) { if (e.eng) { if (DESG_) DESG_.stopWork(e); e.eng = null; }
 let DESG_ = null;
 function stepEng(e, dt) {
   const j = e.eng, team = e.team; if (!j) return;
-  if (e.dead || e.dwn || REF.attacked(team) || !(!(e.vis && e.tgt) && e.st !== 'fight' && M.t - e.lastHurt > 5) || M.t - j.t0 > 240) { stopJob(e); return; }
+  if (e.dead || e.dwn || recent(team) || !(!(e.vis && e.tgt) && e.st !== 'fight' && M.t - e.lastHurt > 5) || M.t - j.t0 > 240) { stopJob(e); return; }
   const sp = j.p.ref.spec, ap = approach(team, j.p, e);
   if (j.st === 'go') { if (Math.hypot(e.p.x - ap.x, e.p.z - ap.z) < 1.8) { j.st = 'work'; } else if (M.t - j.t0 > 30) { j.p.ref.unreach = M.t; stopJob(e); } return; }
   e.v.set(0, 0, 0); if (DESG_) e.work = { tool: 'mazo', t: M.t }; j.hitT -= dt; if (j.hitT <= 0) { j.hitT = ECO.rep.hitEvery; playAt('IMP_wood', sp.x, sp.z, { gap: 160, vol: .7 }); if (j.p.wob !== undefined) j.p.wob = Math.min(1, j.p.wob + .1); }
@@ -122,7 +123,7 @@ const eligible = e => !e.isPlayer && !e.dead && !e.dwn && e.sqd && !e.sqd.player
   && (M.t - (e.lifeStart || -99) < 30 || M.t < (e.engRole || 0) || (e.cls || 'fus') === 'sup');
 function assign() {
   for (let t = 0; t < 4; t++) {
-    if (REF.attacked(t) || REF.eliminated[t]) continue; const z = ECO.zoneOf(t); if (!z) continue;
+    if (recent(t) || REF.eliminated[t]) continue; const z = ECO.zoneOf(t); if (!z) continue;
     let n = 0; for (const e of M.ents) if (e.team === t && e.eng) n++; if (n >= ECO.rep.maxEng) continue;
     const spq = REF.queue[t].find(q => q.special && q.left > 0 && !M.ents.some(o => o.eng && o.eng.q === q)); const job = pickJob(t, null) || null;
     if (!job && !spq) continue;

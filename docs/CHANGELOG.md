@@ -526,3 +526,6 @@ El refugio ya no puntúa por existir (sigue dando reaparición, armería y sumin
 - **Tiempo para matar:** balas a personas ×0,8 en campaña (`?ttk=0` lo desactiva); explosiones, infectados y muros no cambian.
 - **Atascos:** un paso lateral a los 3,5 s antes del aviso (rodear a un compañero quieto o una esquina); la medición de la partida simulada ya no cuenta como atascado al bot a < 2,2 m de su destino (esperando).
 - **Reaparecer en puntos propios** (`src/reaparicion.js`, `MX.RP`): muerto, ◀ ▶ (teclado), cruceta ←→ o tocar el aviso eligen entre tu refugio y los puntos de tu facción que no tengan enemigos vistos a < 30 m; 3 s de protección. Test `reaparicion.py`.
+
+## Asedios más eficaces (ajuste de refugios)
+- Muros 11.500 de vida (portón 9.000, almacén 7.500). El atacante elige el tramo por cercanía + daño previo − defensores VISTOS a < 14 m; un segundo grupo refuerza el asedio cuando el tramo baja del 85 % y ya se lleva 20 s disparando; los ingenieros esperan 25 s tras un ataque; la guarnición tras el muro no se agacha por supresión (el muro la protege). Registro de asedios (`MX.OFF.log`, en el informe de la partida simulada). No se aplica ×1,25 de daño a muros de madera porque contradice la regla «cada bala resta su daño» de `refugio_dano.py`.

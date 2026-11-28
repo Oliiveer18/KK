@@ -34,7 +34,7 @@ with sync_playwright() as p:
     chk(r['dead'] <= 2, 'sin suicidios: el atacante pierde pocos soldados (%d)' % r['dead'])
     chk(r['pos'] and all(7 <= d <= 15 for d in r['pos']), 'se colocan a 8-12 m del tramo %s' % r['pos'])
     # retirada
-    r = ev('''()=>{ const w=MX.OFF.siege[0]; if(!w) return {sinAsedio:true}; for(const e of w.s.members.slice(1)) { e.dead=true; e.hp=0; e.respT=1e9; } const rt0=MX.OFF.stats.retreats[1]; run(5); return {ret:MX.OFF.stats.retreats[1]-rt0, act:MX.OFF.siege.length} }''')
+    r = ev('''()=>{ const w=MX.OFF.siege[0]; if(!w) return {sinAsedio:true}; for(const e of w.init.slice(1)) { e.dead=true; e.hp=0; e.respT=1e9; } const rt0=MX.OFF.stats.retreats[1]; run(5); return {ret:MX.OFF.stats.retreats[1]-rt0, act:MX.OFF.siege.length} }''')
     print(r); chk(r.get('sinAsedio') or r['ret'] >= 1, 'si queda con menos de la mitad se retira (%s)' % r)
     chk(not errs, 'sin errores JS %s' % errs[:3])
     b.close()
