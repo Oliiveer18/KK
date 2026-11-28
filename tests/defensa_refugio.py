@@ -17,22 +17,22 @@ with sync_playwright() as p:
     g = lambda: ev('()=>({lv:MX.DEF.level[0], gar:MX.ents.filter(e=>e.team===0&&e.gar&&!e.dead).length, want:MX.DEF.size[0], plSq:MX.ents.filter(e=>e.team===0&&e.gar&&e.sqd&&e.sqd.playerLead).length})')
     r = g(); print(r); chk(r['lv'] == 0 and r['gar'] == 6, 'verde: guarnición de 6 (%s)' % r)
     # ámbar: enemigo a ~100 m
-    ev('''()=>{ const e=MX.ents.find(q=>q.team===1&&!q.isPlayer); window.foe=e; e.p.set(rr.x+100,0,rr.z); e.inv=1e9; window.park=(x)=>{ for(const q of MX.ents) if(q!==MX.pl&&q.team!==0&&q!==foe){ q.p.set(q.team===1?330:(q.team===2?-330:300),0,q.team===1?-330:330); } }; for(let i=0;i<60*12;i++){ park(); foe.p.set(rr.x+100,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } }''')
+    ev('''()=>{ const e=MX.ents.find(q=>q.team===1&&!q.isPlayer); window.foe=e; e.inv=1e9; window.park=(x)=>{ for(const q of MX.ents) if(q!==MX.pl&&q.team!==0&&q!==foe){ q.p.set(q.team===1?330:(q.team===2?-330:300),0,q.team===1?-330:330); } }; for(let i=0;i<60*12;i++){ park(); MX.SQ.seen[0].set(foe,MX.M.t); foe.p.set(rr.x+100,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } }''')
     r = g(); print(r); chk(r['lv'] == 1 and r['gar'] == 8, 'ámbar (enemigo a 100 m): guarnición de 8 (%s)' % r)
-    ev('''()=>{ for(let i=0;i<60*12;i++){ park(); foe.p.set(rr.x+30,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } }''')
+    ev('''()=>{ for(let i=0;i<60*12;i++){ park(); MX.SQ.seen[0].set(foe,MX.M.t); foe.p.set(rr.x+30,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } }''')
     r = g(); print(r); chk(r['lv'] == 2 and r['gar'] == 12, 'rojo (enemigo a 30 m): guarnición de 12 (%s)' % r)
     chk(r['plSq'] == 0, 'la guarnición no se lleva a los de la escuadra del jugador')
     # ocupan sus puestos
-    ev('()=>{ for(let i=0;i<60*20;i++){ park(); foe.p.set(rr.x+30,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st=\'dead\'} time+=1/60; update(1/60) } }')
+    ev('()=>{ for(let i=0;i<60*20;i++){ park(); MX.SQ.seen[0].set(foe,MX.M.t); foe.p.set(rr.x+30,0,rr.z); for(const z of MX.zom.list){z.dead=true;z.st=\'dead\'} time+=1/60; update(1/60) } }')
     r = ev('''()=>{ const G=MX.ents.filter(e=>e.team===0&&e.gar&&!e.dead&&e.gar.post); return {n:G.length, ok:G.filter(e=>Math.hypot(e.p.x-e.gar.post.x,e.p.z-e.gar.post.z)<3).length, uniq:new Set(G.map(e=>e.gar.post)).size} }''')
     print(r); chk(r['n'] >= 10 and r['ok'] >= r['n'] * .75 and r['uniq'] == r['n'], 'ocupan puestos distintos del refugio (%s)' % r)
     # brecha + enemigo junto a ella: granada
     r = ev('''()=>{ const R=MX.REF; const w=R.seg[0].find(q=>q.type==='wallLow1'&&!q.dead); const sp=w.ref.spec; w.by=foe; damageProp(w, w.maxHp*3, w.x, w.z, 1, 0, 'bullet'); const dx=sp.x-rr.x, dz=sp.z-rr.z, l=Math.hypot(dx,dz);
       for(const e of MX.ents.filter(e=>e.team===0&&e.gar)){ e.gCount=3; } const g0=MX.DEF.stats.grenades[0];
-      for(let i=0;i<60*30;i++){ park(); foe.p.set(sp.x+dx/l*9, 0, sp.z+dz/l*9); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } return {g:MX.DEF.stats.grenades[0]-g0} }''')
+      for(let i=0;i<60*30;i++){ park(); MX.SQ.seen[0].set(foe,MX.M.t); foe.p.set(sp.x+dx/l*9, 0, sp.z+dz/l*9); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } return {g:MX.DEF.stats.grenades[0]-g0} }''')
     print(r); chk(r['g'] >= 1, 'con brecha y un enemigo junto a ella, un defensor lanza granada a la abertura (%s)' % r)
     # relevo: en calma, tras 150 s
-    r = ev('''()=>{ const sh0=MX.DEF.stats.shifts[0]; for(let i=0;i<60*200;i++){ park(); foe.p.set(330,0,-330); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } return {lv:MX.DEF.level[0], gar:MX.ents.filter(e=>e.team===0&&e.gar&&!e.dead).length, shifts:MX.DEF.stats.shifts[0]-sh0, att:MX.REF.attacked(0), atk:MX.M.t-MX.REF.atkT[0], near:Math.round(Math.min(...MX.ents.filter(e=>e.team!==0&&!e.dead).map(e=>Math.hypot(e.p.x-rr.x,e.p.z-rr.z)))), br:MX.REF.seg[0].filter(q=>q.dead).length} }''')
+    r = ev('''()=>{ const sh0=MX.DEF.stats.shifts[0]; for(let i=0;i<60*200;i++){ park(); MX.SQ.seen[0].set(foe,MX.M.t); foe.p.set(330,0,-330); for(const z of MX.zom.list){z.dead=true;z.st='dead'} time+=1/60; update(1/60) } return {lv:MX.DEF.level[0], gar:MX.ents.filter(e=>e.team===0&&e.gar&&!e.dead).length, shifts:MX.DEF.stats.shifts[0]-sh0, att:MX.REF.attacked(0), atk:MX.M.t-MX.REF.atkT[0], near:Math.round(Math.min(...MX.ents.filter(e=>e.team!==0&&!e.dead).map(e=>Math.hypot(e.p.x-rr.x,e.p.z-rr.z)))), br:MX.REF.seg[0].filter(q=>q.dead).length} }''')
     print(r); chk(r['lv'] == 0 and r['gar'] == 6 and r['shifts'] >= 1, 'en calma vuelve a 6 y se relevan por turnos (%s)' % r)
     chk(not errs, 'sin errores JS %s' % errs[:3])
     b.close()

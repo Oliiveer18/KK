@@ -13,12 +13,12 @@ MX.DEF = DEF;
 const rect = t => { const r = MAPA.built && MAPA.built.info && MAPA.built.info.refugeRects; return r ? r.find(q => q.fac === t) : null; };
 const posts = t => { const d = MAPA.built && MAPA.built.info && MAPA.built.info.defense; const q = d && d.find(x => x.team === t); return q ? q.pts : []; };
 function breachOf(t) { let best = null; for (const p of REF.seg[t]) if (p.dead && p.ref) best = best || p.ref.spec; return best; }
-function nearestFoe(t, x, z, R) { let b = 1e9; for (const e of M.ents) { if (e.dead || e.dwn || e.team === t) continue; const d = Math.hypot(e.p.x - x, e.p.z - z); if (d < b) b = d; } return b; }
-function hordeNear(x, z, R) { let n = 0; if (MX.zom) for (const z0 of MX.zom.list) { if (z0.dead || z0.st === 'dorm') continue; if (Math.hypot(z0.p.x - x, z0.p.z - z) < R && ++n >= 6) return true; } return false; }
+function nearestFoe(t, x, z, R) { let b = 1e9; for (const e of M.ents) { if (e.dead || e.dwn || e.team === t || !SQ.knows(t, e, 12)) continue; const d = Math.hypot(e.p.x - x, e.p.z - z); if (d < b) b = d; } return b; }
+function hordeNear(x, z, R) { let n = 0; if (MX.zom) for (const z0 of MX.zom.list) { if (z0.dead || !(z0.st === 'chase' || z0.st === 'attack')) continue; if (Math.hypot(z0.p.x - x, z0.p.z - z) < R && ++n >= 6) return true; } return false; }
 function evalLevels() {
   for (let t = 0; t < 4; t++) { const r = rect(t); if (!r || REF.eliminated[t]) { DEF.level[t] = 0; continue; }
     const df = nearestFoe(t, r.x, r.z), br = breachOf(t), L0 = DEF.level[t];
-    let L = 0; if (df < REF.alertRadius(t) || hordeNear(r.x, r.z, 80)) L = 1;
+    let L = 0; if (df < REF.alertRadius(t) || hordeNear(r.x, r.z, 45)) L = 1;
     if (REF.attacked(t) || df < 45 || (br && nearestFoe(t, br.x, br.z) < 90)) L = 2;
     if (L === 2) DEF.redT[t] = M.t; else if (L < L0 && M.t - DEF.redT[t] < 12) L = L0;                   // histéresis: de rojo no se baja de golpe
     DEF.level[t] = L; if (L > L0) { if (L === 2) DEF.stats.red[t]++; else DEF.stats.amber[t]++; } }
@@ -41,7 +41,7 @@ function garrison() {
 }
 function throwAtBreach() {
   for (let t = 0; t < 4; t++) { if (DEF.level[t] < 2 || M.t - DEF.lastG[t] < 12) continue; const br = breachOf(t); if (!br) continue;
-    let tgt = null, td = 1e9; for (const e of M.ents) { if (e.dead || e.dwn || e.team === t) continue; const d = Math.hypot(e.p.x - br.x, e.p.z - br.z); if (d < 14 && d < td) { td = d; tgt = e; } }
+    let tgt = null, td = 1e9; for (const e of M.ents) { if (e.dead || e.dwn || e.team === t || !SQ.knows(t, e, 4)) continue; const d = Math.hypot(e.p.x - br.x, e.p.z - br.z); if (d < 14 && d < td) { td = d; tgt = e; } }
     if (!tgt) continue; const g = M.ents.find(e => e.team === t && e.gar && !e.dead && !e.dwn && e.gCount > 0 && !e.wantThrow && e.reloadT < 0 && dist(e.p, tgt.p) > 5 && dist(e.p, tgt.p) < 26); if (!g) continue;
     g.wantThrow = 'frag'; g.throwT = 0; g.vis = false; g.tgt = null; g.ls = { x: tgt.p.x, z: tgt.p.z }; DEF.lastG[t] = M.t; DEF.stats.grenades[t]++; }
 }

@@ -514,3 +514,8 @@ El refugio ya no puntúa por existir (sigue dando reaparición, armería y sumin
 
 ## Barras de vida de los tramos dañados (F8, complemento)
 - Los tramos de refugio con menos del 98 % de vida a < 30 m del jugador muestran una barra fina (máx. 4, elementos DOM reutilizados, verde/ámbar/rojo).
+
+## Los bots solo saben lo que ven (corrección)
+- Los módulos v4 usaban posiciones que los bots no pueden conocer (visión real ≈ 13 × 8 m). Ahora: el rescatador solo se interrumpe por lo que **ve** (un enemigo, o un infectado que lo persigue a < 12 m); el reciclaje, el nivel de alerta del refugio y la granada a la brecha usan `SQ.knows(equipo, enemigo, edad)` (lo ha visto la facción hace poco); los infectados cuentan solo si persiguen de cerca.
+- **Persecución** (`src/persecucion.js`, `MX.HUNT`): si un enemigo visto (herido o que acaba de matar a un aliado) desaparece de la vista —p. ej. se mete en una casa—, los 2–3 bots libres más cercanos a donde se le vio por última vez van a rematarlo; también los de la escuadra del jugador sin alejarse más de 35 m de él. Si nunca se le vio, nadie lo busca. Test `persecucion.py`. `?nopersecucion` lo desactiva.
+- `defensa_refugio.py` ahora marca como «visto» al enemigo (antes la defensa lo sabía sin verlo).

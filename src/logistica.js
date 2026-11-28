@@ -32,9 +32,9 @@ INT.reg('botin', (pl, out) => {
 /* ---------- bots recicladores ---------- */
 const TA = [], TB = [], BLOCK = new Map();
 const cls = e => e.cls || 'fus';
-function enemiesNear(e, x, z, r) {
-  for (const o of M.ents) if (!o.dead && !o.dwn && o.team !== e.team && (o.p.x - x) * (o.p.x - x) + (o.p.z - z) * (o.p.z - z) < r * r) return true;
-  if (MX.zom) for (const z0 of MX.zom.list) if (!z0.dead && z0.st !== 'dorm' && (z0.p.x - x) * (z0.p.x - x) + (z0.p.z - z) * (z0.p.z - z) < r * r) return true;
+function enemiesNear(e, x, z, r) {                                                   // solo lo que el bot o su facción han visto hace poco (nada de saber dónde están sin verlos)
+  for (const o of M.ents) if (!o.dead && !o.dwn && o.team !== e.team && (o.p.x - x) * (o.p.x - x) + (o.p.z - z) * (o.p.z - z) < r * r && ((e.vis && e.tgt === o) || SQ.knows(e.team, o, 12))) return true;
+  if (MX.zom) for (const z0 of MX.zom.list) if (!z0.dead && (z0.st === 'chase' || z0.st === 'attack') && (z0.p.x - x) * (z0.p.x - x) + (z0.p.z - z) * (z0.p.z - z) < 14 * 14) return true;   // un infectado que persigue y está tan cerca que se ve
   return false;
 }
 function calm(e) { return !(e.vis && e.tgt) && e.st !== 'fight' && M.t - e.lastHurt > 6 && !e.dwn && !e.dead && !e.clsWait && !e.medCall; }

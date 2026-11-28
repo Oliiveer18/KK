@@ -418,6 +418,7 @@ function bound(s, e, m) {
 
 /* ---------- contacto, apoyo y supresión ---------- */
 SQ.seen = [new Map(), new Map(), new Map(), new Map()];                            // enemigos vistos por cada facción (cuándo)
+SQ.knows = (t, foe, age) => !!SQ.seen[t] && M.t - (SQ.seen[t].get(foe) || -99) < (age || 15);                  // ¿lo ha visto la facción t hace poco? (los bots no saben nada que no hayan visto)
 SQ.contact = (e, seen) => {
   if (seen && seen.team >= 0 && e.team >= 0) SQ.seen[e.team].set(seen, M.t);                                                          // un miembro ve a un enemigo: la escuadra lo sabe (radio de 60 m alrededor del líder)
   const s = e.sqd; if (!s || !seen || !seen.p || seen.team === undefined) return;
