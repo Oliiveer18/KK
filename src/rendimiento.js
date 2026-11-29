@@ -199,6 +199,7 @@ const SOMBRA = (() => {
       ['sin pasada de sombra', () => { fullShadow = false; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; }, () => { fullShadow = true; }],
       ['sin viñeta', () => hide(vig, false), () => hide(vig, true)],
       ['sin interfaz (HUD, etiquetas, minimapa)', () => hide(ids(), false), () => hide(ids(), true)],
+      ['sin desenfoque de la interfaz (backdrop-filter)', () => { window.__bf = document.createElement('style'); window.__bf.textContent = '*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'; document.head.appendChild(window.__bf); }, () => { if (window.__bf) window.__bf.remove(); }],
       ['sin humo ni partículas', () => hide(smoke, false), () => hide(smoke, true)],
       ['sin infectados', () => hide(zom, false), () => hide(zom, true)],
       ['sin soldados', () => hide(roots, false), () => hide(roots, true)],
