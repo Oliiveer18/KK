@@ -1,4 +1,4 @@
-"""Ritmo del distrito (?mapa=6): andar no es cruzar un campo vacío.
+"""Ritmo del distrito (?mapa=6&escala=.75): andar no es cruzar un campo vacío.
 - Cobertura: en más del 90 % de las celdas transitables de 10 m hay algo tras lo que cubrirse a menos de 10 m (antes 69 %).
 - Carreteras tácticas: por ninguna calle hay un tramo de más de 60 m sin cobertura junto a la calzada.
 - Lugares con historia (control militar, convoy, hospital de campaña, trinchera, campamento, carga, accidente…): más de 100, iguales para las 4 facciones,
@@ -14,7 +14,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000)
     t = ev('()=>{const t=performance.now();begin();return performance.now()-t}'); ev('()=>{menuOpen=true}')
     r = ev('''()=>{const H=MAPA.built.half,C=10,N=Math.ceil(2*H/C);
       const near=(x,z,R)=>{for(const q of boxesIn(x-R,z-R,x+R,z+R)){if(!(q.prop&&q.prop.h>=.8)&&!q.wall)continue;const dx=Math.max(Math.abs(x-q.x)-q.hx,0),dz=Math.max(Math.abs(z-q.z)-q.hz,0);if(dx*dx+dz*dz<R*R)return true}return false};

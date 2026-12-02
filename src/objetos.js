@@ -368,6 +368,46 @@
       return { out, hx: .78, hz: .42, h: 1.1 };
     }
   });
+  /* ---- objetivos (plaza, fábricas, estaciones, puestos): piezas grandes de cobertura que dan carácter a cada punto de captura ---- */
+  def('monument', { name: 'Monumento de la plaza', cat: 'Plaza y objetivos', note: 'indestructible (hp 10 millones): el centro de la Plaza Mayor' }, {
+    mat: 'block', hp: 1e7, push: false, mass: 900, fric: 9, build: g => {
+      const out = [];
+      tx(g, out, OM.stone, 1, 5.4, .3, 5.4, 0, .15, 0, false); tx(g, out, OM.stone, 1, 4.5, .3, 4.5, 0, .45, 0, false); tx(g, out, OM.stoneD, 1, 3.5, .4, 3.5, 0, .8, 0, false);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) tx(g, out, OM.stoneD, 1, .5, .7, .5, sx * 1.35, 1.35, sz * 1.35, false);                 // cuatro pilastras en las esquinas del zócalo
+      tx(g, out, OM.stoneD, 1, 1.7, 1.0, 1.7, 0, 1.5, 0, false); tx(g, out, OM.concL, 1, 1.2, 1.7, 1.2, 0, 2.85, 0, false); tx(g, out, OM.concL, 1, .9, 1.0, .9, 0, 4.2, 0, false);
+      spike(g, out, OM.concP, .62, .8, 0, 5.1, 0, false);
+      bx(g, out, OM.yellow, .7, .35, .06, 0, 1.55, 0.87, false); bx(g, out, OM.yellow, .06, .35, .7, 0.87, 1.55, 0, false);                                // placas
+      return { out, hx: 2.7, hz: 2.7, h: 5.5 };
+    }
+  });
+  def('jersey', { name: 'Barrera de hormigón', cat: 'Plaza y objetivos', note: 'cobertura baja (0,95 m): agachado cubre; de pie se dispara por encima' }, {
+    mat: 'block', hp: 700, push: false, mass: 120, fric: 9, build: g => {
+      const out = [];
+      tx(g, out, OM.concL, 1, 3.0, .3, .62, 0, .15, 0, true); tx(g, out, OM.concL, 1, 3.0, .4, .4, 0, .5, 0, true); tx(g, out, OM.concL, 1, 3.0, .25, .22, 0, .83, 0, true);
+      bx(g, out, OM.hazard, .5, .14, .24, -1.0, .9, 0, true); bx(g, out, OM.hazard, .5, .14, .24, 1.0, .9, 0, true);
+      return { out, hx: 1.5, hz: .31, h: .95 };
+    }
+  });
+  def('container', { name: 'Contenedor de carga', cat: 'Plaza y objetivos', note: 'cobertura alta (2,6 m) y dura; param.c = color' }, {
+    mat: 'metal', hp: 900, push: false, mass: 400, fric: 9, build: g => {
+      const out = [], c = paint(PAR().c || pick([0xb8412e, 0x3466a8, 0x2a9a94, 0xd9a21f, 0x6c7a3a]));
+      bx(g, out, OM.ironD, 6.1, .18, 2.45, 0, .09, 0, false); bx(g, out, c, 6.0, 2.3, 2.4, 0, 1.33, 0, false); bx(g, out, OM.ironD, 6.1, .12, 2.45, 0, 2.54, 0, false);
+      for (let k = 0; k < 11; k++) for (const sz of [-1, 1]) bx(g, out, OM.dark, .1, 2.1, .08, -2.75 + k * .55, 1.33, sz * 1.22, false);                     // nervios de la chapa ondulada
+      bx(g, out, OM.dark, .1, 2.2, 2.2, 3.03, 1.33, 0, false); bx(g, out, OM.steelL, .06, 2.1, .06, 3.1, 1.33, -.3, false); bx(g, out, OM.steelL, .06, 2.1, .06, 3.1, 1.33, .3, false);
+      return { out, hx: 3.05, hz: 1.23, h: 2.6 };
+    }
+  });
+  def('wreckBus', { name: 'Autobús siniestrado', cat: 'Plaza y objetivos', note: 'cobertura alta y larga: de los dos lados se ve poco' }, {
+    mat: 'metal', hp: 800, push: false, mass: 500, fric: 9, build: g => {
+      const out = [], c = paint(PAR().c || 0xc9a227);
+      bx(g, out, OM.ironD, 8.8, .35, 2.3, 0, .55, 0, false); bx(g, out, c, 8.8, 1.55, 2.4, 0, 1.55, 0, false); bx(g, out, OM.ironD, 8.6, .16, 2.3, 0, 2.43, 0, false);
+      for (let k = 0; k < 6; k++) for (const sz of [-1, 1]) bx(g, out, OM.dark, 1.15, .75, .06, -3.6 + k * 1.45, 1.95, sz * 1.22, false);                    // ventanas sin cristal
+      bx(g, out, OM.dark, .06, .9, 2.0, 4.42, 1.9, 0, false); bx(g, out, OM.rust, .4, .2, 2.0, 4.45, 1.0, 0, false);
+      for (const x of [-2.9, 2.9]) for (const sz of [-1, 1]) rot(cy(g, out, OM.rubber, .52, .34, x, .52, sz * 1.1, false), Math.PI / 2, 0, 0);
+      bx(g, out, OM.rust, 2.4, .08, 1.6, -1.6, 2.52, 0, false);
+      return { out, hx: 4.4, hz: 1.2, h: 2.9 };
+    }
+  });
   def('busStop', { name: 'Marquesina', cat: 'Mobiliario urbano' }, {
     mat: 'metal', hp: 110, push: false, mass: 60, fric: 9, build: g => {
       const out = [], L = 3.2, D = 1.3, c = paint(pick(PAINTS));
@@ -497,20 +537,87 @@
   def('supplyMed', { name: 'Caja médica', cat: 'Comercio y transporte', loot: [{ k: 'botiquín', n: [1, 2] }, { k: 'kit de reanimación', n: [0, 1] }] }, { mat: 'plastic', hp: 40, push: true, mass: 2.5, fric: 7, build: supplyBuild('med') });
 
   const CAR_COL = [0xb8412e, 0xd9a21f, 0x2a8f8a, 0x4f6b3a, 0xd8d0bc, 0x3a63a0];
-  def('car', { name: 'Coche abandonado', cat: 'Comercio y transporte', proposal: true, loot: [{ k: 'material', n: [0, 2] }, { k: 'munición', n: [0, 1] }] }, {
-    mat: 'metal', hp: 320, push: true, mass: 40, fric: 14, build: g => {
-      const out = [], L = 4.3, W = 1.8, body = sm(pick(CAR_COL), .5, .45), bd = body.clone(); bd.color.multiplyScalar(.7);
-      bx(g, out, body, L, .55, W, 0, .6, 0, false); bx(g, out, bd, L - .1, .22, W - .06, 0, .3, 0, false); bx(g, out, OM.soil, L - .05, .12, W + .01, 0, .2, 0, false);
-      bx(g, out, body, 1.35, .13, W - .12, L / 2 - .9, .94, 0, true); bx(g, out, body, 1.0, .13, W - .12, -L / 2 + .55, .94, 0, true);
-      bx(g, out, body, 1.9, .5, W - .2, -.2, 1.22, 0, true);
-      for (const x of [.73, -1.0]) bx(g, out, OM.glass, .04, .38, W - .36, x, 1.2, 0, true);
-      for (const s of [-1, 1]) { bx(g, out, OM.glass, 1.3, .36, .03, -.2, 1.24, s * (W / 2 - .09), true); bx(g, out, OM.dark, .06, .4, .05, .35, 1.24, s * (W / 2 - .1), true); }
-      for (const a of [-1, 1]) for (const b of [-1, 1]) { cy(g, out, OM.rubber, .31, .22, a * (L / 2 - .85), .31, b * (W / 2 - .07), true).rotation.x = Math.PI / 2; cy(g, out, OM.steelL, .16, .24, a * (L / 2 - .85), .31, b * (W / 2 - .07), true).rotation.x = Math.PI / 2; }
-      for (const s of [-1, 1]) { bx(g, out, OM.lampOff, .06, .12, .32, L / 2 - .02, .72, s * (W / 2 - .3), true); bx(g, out, OM.red, .06, .1, .3, -L / 2 + .02, .72, s * (W / 2 - .3), true); }
+  /* azar determinista por variante (param.v, param.ci): los vehículos, arbustos y setos de la misma variante son idénticos y comparten geometría soldada (con rnd() cada uno ocupaba memoria propia) */
+  const vrand = (v, k) => { const x = Math.sin((v + 1) * 12.9898 + k * 78.233 + 1.7) * 43758.5453; return x - Math.floor(x); };
+  /* ---- vehículos: una sola receta con varias carrocerías (coche, taxi, policía, furgoneta, pickup, camión). Pesados (no se empujan con un roce), con la puerta del conductor
+     que se abre (cobertura lateral y botón «Abrir puerta»), y con daño por etapas: humo al 66 %, y al 33 % puede arder y explotar (reacción en cadena con los vecinos). ---- */
+  const VKIND = {
+    car:    { name: 'Coche abandonado', L: 4.3, W: 1.8, H: 1.5, hp: 320, door: 1.0 },
+    taxi:   { name: 'Taxi', L: 4.4, W: 1.8, H: 1.7, hp: 320, door: 1.0, col: 0xe9b928, sign: 1 },
+    police: { name: 'Coche de policía', L: 4.6, W: 1.9, H: 1.75, hp: 380, door: 1.05, col: 0x23304a, white: 1, bar: 1 },
+    van:    { name: 'Furgoneta', L: 5.2, W: 2.0, H: 2.35, hp: 420, door: 1.1, tall: 1 },
+    pickup: { name: 'Pickup', L: 5.4, W: 2.0, H: 1.9, hp: 400, door: 1.1, bed: 1 },
+    truck:  { name: 'Camión de reparto', L: 7.8, W: 2.5, H: 3.3, hp: 700, door: 1.15, box: 1 }
+  };
+  const VLOOT = [{ k: 'material', n: [0, 2] }, { k: 'munición', n: [0, 1] }];
+  for (const [kind, K] of Object.entries(VKIND)) def(kind, { name: K.name, cat: 'Comercio y transporte', loot: VLOOT, note: 'pesado, puerta que se abre, humo y fuego al dañarlo' }, {
+    mat: 'metal', hp: K.hp, push: false, mass: 900, fric: 14, veh: true, build: g => {
+      let kk = 0; const rv = () => vrand(PAR().v | 0, kk++);
+      const out = [], L = K.L, W = K.W, col = PAR().c || K.col || CAR_COL[(PAR().ci | 0) % CAR_COL.length], body = sm(col, .5, .45), bd = body.clone(); bd.color.multiplyScalar(.7);
+      const top = K.white ? sm(0xe8e8ea, .5, .4) : body, lowH = K.tall || K.box ? .95 : .55;
+      bx(g, out, bd, L - .1, .22, W - .06, 0, .3, 0, false); bx(g, out, OM.soil, L - .05, .12, W + .01, 0, .2, 0, false);
+      if (K.box) {                                                                                                  // camión: cabina delante y caja de carga detrás
+        bx(g, out, body, 2.0, 1.2, W - .1, L / 2 - 1.0, .95, 0, false); bx(g, out, body, 1.7, 1.0, W - .2, L / 2 - 1.1, 2.0, 0, true); bx(g, out, OM.glass, .04, .8, W - .5, L / 2 - .24, 1.95, 0, true);
+        bx(g, out, OM.white, 5.5, 2.5, W - .05, -L / 2 + 2.9, 2.15, 0, true); bx(g, out, OM.ironD, 5.5, .12, W - .05, -L / 2 + 2.9, .86, 0, false); bx(g, out, [OM.red, OM.teal, OM.navy, OM.orange][Math.floor(rv() * 4)], 5.4, .5, W - .04, -L / 2 + 2.9, 2.6, 0, true);
+        bx(g, out, OM.steel, .06, 2.2, W - .4, -L / 2 + .12, 2.1, 0, true);
+      } else if (K.tall) {                                                                                          // furgoneta: un solo volumen alto con parabrisas
+        bx(g, out, body, L, K.H - .85, W, 0, .85 + (K.H - .85) / 2, 0, false); bx(g, out, OM.glass, .04, .7, W - .35, L / 2 - .02, 1.65, 0, true); bx(g, out, OM.ironD, L - .2, .1, W - .2, -.1, K.H + .02, 0, true);
+        for (const sg of [-1, 1]) bx(g, out, OM.glass, 1.0, .55, .03, L / 2 - 1.1, 1.7, sg * (W / 2 + .005), true);
+      } else if (K.bed) {                                                                                           // pickup: cabina y caja abierta con cajas sueltas
+        bx(g, out, body, L, .55, W, 0, .6, 0, false); bx(g, out, body, 1.9, .75, W - .2, L / 2 - 1.7, 1.28, 0, true); bx(g, out, OM.glass, .04, .55, W - .4, L / 2 - .78, 1.3, 0, true);
+        for (const sg of [-1, 1]) { bx(g, out, body, 2.2, .35, .06, -L / 2 + 1.2, 1.0, sg * (W / 2 - .03), true); bx(g, out, OM.glass, 1.0, .42, .03, L / 2 - 1.75, 1.32, sg * (W / 2 - .09), true); }
+        bx(g, out, body, .06, .35, W, -L / 2 + .06, 1.0, 0, true); bx(g, out, OM.dark, 2.0, .05, W - .2, -L / 2 + 1.2, .9, 0, false);
+        for (let k = 0; k < 2; k++) if (rv() < .7) bx(g, out, OM.card, .7, .5, .7, -L / 2 + .9 + k * .9, 1.18, (rv() - .5) * .6, true);
+      } else {                                                                                                      // turismo: carrocería baja, capó, maletero y cabina de cristal
+        bx(g, out, body, L, .55, W, 0, .6, 0, false); bx(g, out, top, 1.35, .13, W - .12, L / 2 - .9, .94, 0, true); bx(g, out, top, 1.0, .13, W - .12, -L / 2 + .55, .94, 0, true);
+        bx(g, out, top, 1.9, .5, W - .2, -.2, 1.22, 0, true); for (const x of [.73, -1.0]) bx(g, out, OM.glass, .04, .38, W - .36, x, 1.2, 0, true);
+        for (const sg of [-1, 1]) bx(g, out, OM.glass, 1.3, .36, .03, -.2, 1.24, sg * (W / 2 - .09), true);
+        if (K.sign) { bx(g, out, OM.cream, .6, .18, .24, -.2, 1.55, 0, true); bx(g, out, OM.dark, 4.0, .04, .03, 0, .75, W / 2 + .01, false); }
+        if (K.bar) { bx(g, out, OM.dark, .35, .08, 1.2, -.2, 1.52, 0, true); bx(g, out, OM.red, .3, .09, .5, -.2, 1.58, -.35, true); bx(g, out, OM.blueP, .3, .09, .5, -.2, 1.58, .35, true); }
+      }
+      for (const a of [-1, 1]) for (const b of [-1, 1]) { cy(g, out, OM.rubber, K.box ? .46 : .31, .22, a * (L / 2 - (K.box ? 1.0 : .85)), K.box ? .46 : .31, b * (W / 2 - .07), true).rotation.x = Math.PI / 2; cy(g, out, OM.steelL, .16, .24, a * (L / 2 - (K.box ? 1.0 : .85)), K.box ? .46 : .31, b * (W / 2 - .07), true).rotation.x = Math.PI / 2; }
+      for (const sg of [-1, 1]) { bx(g, out, OM.lampOff, .06, .12, .32, L / 2 - .02, .72, sg * (W / 2 - .3), true); bx(g, out, OM.red, .06, .1, .3, -L / 2 + .02, .72, sg * (W / 2 - .3), true); }
       bx(g, out, OM.ironD, .16, .12, W - .1, L / 2 - .02, .35, 0, true); bx(g, out, OM.ironD, .16, .12, W - .1, -L / 2 + .02, .35, 0, true);
-      for (let k = 0; k < 4; k++) bx(g, out, OM.rust, .25 + rnd() * .3, .015, .15 + rnd() * .2, k % 2 ? -.2 + (rnd() - .5) * 1.0 : 1.4 + (rnd() - .5) * .6, k % 2 ? 1.48 : 1.02, (rnd() - .5) * .8, true);
-      for (const s of [-1, 1]) bx(g, out, OM.rust, .8, .22, .02, (rnd() - .5) * 2, .42, s * (W / 2 + .005), true);
-      return { out, hx: L / 2, hz: W / 2, h: 1.5 };
+      for (let k = 0; k < 4; k++) bx(g, out, OM.rust, .25 + rv() * .3, .015, .15 + rv() * .2, k % 2 ? -.2 + (rv() - .5) * 1.0 : 1.4 + (rv() - .5) * .6, k % 2 ? 1.48 : 1.02, (rv() - .5) * .8, true);
+      // puerta del conductor (lado +z): panel y ventanilla giran juntos sobre la bisagra delantera; al abrirla deja un hueco y un panel de cobertura lateral
+      const dl = K.door, xh = (K.box ? L / 2 - .6 : K.bed ? L / 2 - 1.0 : K.tall ? L / 2 - .9 : L / 2 - 1.15), xc = xh - dl / 2, i0 = out.length, dz = W / 2 + .035, base = K.box ? 1.0 : K.tall ? .95 : .62;
+      bx(g, out, body, dl, K.box ? .9 : .55, .06, xc, base, dz, true); bx(g, out, OM.glass, dl - .1, K.box ? .7 : .34, .03, xc, base + (K.box ? .85 : .5), dz - .01, true); bx(g, out, OM.steelL, .12, .04, .05, xc - dl / 2 + .15, base + .12, dz + .04, true);
+      const lf = leaf(out, i0, xh, W / 2, 1), ca = Math.cos(1.15), sa = Math.sin(1.15);
+      return { out, hx: L / 2, hz: W / 2, h: K.H, leaves: [lf], swing: 1.15, openBoxes: [{ lx: 0, lz: 0, hx: L / 2, hz: W / 2 }, { lx: xh - dl / 2 * ca, lz: W / 2 + dl / 2 * sa, hx: dl / 2 * ca + .05, hz: dl / 2 * sa + .05 }] };
+    }
+  });
+  /* ---- naturaleza y cobertura de campo: rocas, tronco caído, arbusto y seto (bosques, campos y patios) ---- */
+  OM.rock = sm(0x7b7d80, .95); OM.rockD = sm(0x5f6164, .95); OM.rockM = sm(0x6c6e66, .95);
+  const rockDef = (id, name, hx, hz, h, blobs, hp) => def(id, { name, cat: 'Naturaleza y cobertura', note: 'roca: cobertura dura, indestructible' }, {
+    mat: 'block', hp: hp || 1e7, push: false, mass: 800, fric: 9, build: g => {
+      const out = [];
+      blobs.forEach((b, i) => mkPiece(g, out, geoBall, [OM.rock, OM.rockD, OM.rockM][i % 3], b[3], b[4], b[5], b[0], b[4] * .8, b[1], false, [b[3] * 2, b[4] * 2, b[5] * 2]));
+      return { out, hx, hz, h };
+    }
+  });
+  rockDef('rockS', 'Roca pequeña', .75, .65, .95, [[0, 0, 0, .7, .55, .6], [.35, .15, 0, .4, .4, .35], [-.3, -.2, 0, .38, .32, .3]]);
+  rockDef('rockM', 'Roca mediana', 1.25, 1.0, 1.55, [[0, 0, 0, 1.1, .9, .9], [.7, .3, 0, .6, .65, .55], [-.6, -.35, 0, .55, .5, .5], [.1, .4, 0, .6, .7, .5]]);
+  rockDef('rockL', 'Peñasco', 1.9, 1.5, 2.3, [[0, 0, 0, 1.7, 1.4, 1.3], [1.0, .5, 0, .9, 1.0, .8], [-.9, -.5, 0, .85, .8, .75], [.2, .7, 0, .9, 1.1, .8], [-.2, -.9, 0, .7, .6, .6]]);
+  def('log', { name: 'Tronco caído', cat: 'Naturaleza y cobertura', note: 'cobertura baja de madera' }, {
+    mat: 'wood', hp: 260, push: false, mass: 200, fric: 9, build: g => {
+      const out = [], L = 4.0;
+      rot(log(g, out, OM.woodD, .42, L, 0, .42, 0, false), 0, 0, Math.PI / 2); rot(log(g, out, OM.woodF, .36, .08, L / 2 + .02, .42, 0, false), 0, 0, Math.PI / 2);
+      for (const [x, z, a] of [[-1.0, .3, .5], [.9, -.35, -.6], [.2, .38, .3]]) rot(log(g, out, OM.woodD, .08, 1.0, x, .62, z, true), a, 0, 0);
+      return { out, hx: L / 2 + .05, hz: .5, h: .86 };
+    }
+  });
+  def('bush', { name: 'Arbusto', cat: 'Naturaleza y cobertura', note: 'oculta (las balas lo atraviesan casi sin frenarse) y apenas cubre' }, {
+    mat: 'wood', hp: 35, push: false, mass: 10, fric: 9, pen: .85, build: g => {
+      let kk = 0; const rv = () => vrand(PAR().v | 0, kk++);
+      const out = []; for (let k = 0; k < 6; k++) mkPiece(g, out, geoBall, k % 2 ? OM.leaf : OM.leafD, .5 + rv() * .25, .45 + rv() * .2, .5 + rv() * .25, (rv() - .5) * 1.2, .45 + rv() * .35, (rv() - .5) * 1.0, true, [.6, .5, .6]);
+      return { out, hx: .85, hz: .75, h: 1.2 };
+    }
+  });
+  def('hedge', { name: 'Seto', cat: 'Naturaleza y cobertura', note: 'oculta y cubre poco: las balas lo atraviesan' }, {
+    mat: 'wood', hp: 60, push: false, mass: 30, fric: 9, pen: .8, build: g => {
+      let kk = 0; const rv = () => vrand(PAR().v | 0, kk++);
+      const out = []; bx(g, out, OM.woodD, 3.0, .12, .5, 0, .06, 0, false); for (let k = 0; k < 5; k++) bx(g, out, k % 2 ? OM.leaf : OM.leafD, .62, .95 + rv() * .25, .62, -1.2 + k * .6, .55 + rv() * .1, (rv() - .5) * .12, true);
+      return { out, hx: 1.5, hz: .35, h: 1.25 };
     }
   });
   def('stall', { name: 'Puesto de mercado', cat: 'Comercio y transporte' }, {
@@ -875,6 +982,7 @@
     if (s && b) {
       p.o = { leaves: b.leaves || null, openBoxes: b.openBoxes || null, swing: b.swing || 0, slide: b.slide || 0, roll: !!b.roll, beacon: b.beacon || null, glassPcs: b.glassPcs || null, glow: b.glow || null, lamp: b.lamp || null, seats: b.seats || null };
       p.fullBox = p.box; p.open = false; p.oT = 0;
+      if (s.veh) p.veh = true;
       if (s.alarm) p.alarmOn = false;
     }
     if (s) { p.meta = META[type]; p.faction = OBJ.fac; emit('add', p); } return p;
@@ -947,7 +1055,7 @@
     else if (o.roll) for (const lf of o.leaves) roll(lf, e, lf.H);
   }
   function tick(dt) {
-    for (const p of props) {
+    for (const p of AWAKE) {                                                         // sólo objetos despiertos (+ farolas, que siempre se atienden)
       if (p.dead || !p.o) continue; const o = p.o;
       if (o.leaves) { const tgt = p.open ? 1 : 0; if (p.oT !== tgt) { p.oT = tgt > p.oT ? Math.min(tgt, p.oT + dt * POSE_SPEED) : Math.max(tgt, p.oT - dt * POSE_SPEED); pose(p); } }
       if (o.lamp && o.glow) { const on = !o.lamp.gone; o.glow.visible = on; }
@@ -999,7 +1107,7 @@
     return rows;
   };
   OBJ.gallery = function (types, facOf2) {                                             // coloca los tipos pedidos en filas; cada uno con una facción distinta (por defecto 0,1,2,3…)
-    OBJ.clearBuildings(); for (const p of props.slice()) { dropBoxes(p); scene.remove(p.g); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); }
+    OBJ.clearBuildings(); for (const p of props.slice()) { dropBoxes(p); scene.remove(p.g); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); AWAKE.delete(p); }
     boxes.length = 0; types = types || OBJ.types; const cols = 8, gx = 6.2, gz = 6, out = [];
     types.forEach((t, i) => { const one = types.length === 1, x = one ? 0 : (i % cols - (cols - 1) / 2) * gx, z = one ? 0 : -8 + Math.floor(i / cols) * gz; out.push(OBJ.place(t, x, z, 0, facOf2 ? facOf2(i) : i % 4)); });
     P.pos.set(0, 0, 0); return out;
@@ -1145,13 +1253,21 @@
     return null;
   };
   OBJ.clearBuildings = function () { for (const b of OBJ.buildings.slice()) OBJ.removeBuilding(b); };
-  OBJ.removeBuilding = function (b) { for (const p of b.props.slice()) if (!p.dead) { dropBoxes(p); scene.remove(p.g); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); } scene.remove(b.group); const i = OBJ.buildings.indexOf(b); if (i >= 0) OBJ.buildings.splice(i, 1); };
+  OBJ.removeBuilding = function (b) { for (const p of b.props.slice()) if (!p.dead) { dropBoxes(p); scene.remove(p.g); const i = props.indexOf(p); if (i >= 0) props.splice(i, 1); AWAKE.delete(p); } scene.remove(b.group); const i = OBJ.buildings.indexOf(b); if (i >= 0) OBJ.buildings.splice(i, 1); };
   function buildingsTick(dt) {
+    const px = P.pos.x, pz = P.pos.z;
     for (const b of OBJ.buildings) {
+      if (b._idle) {                                                                 // edificio en reposo (techo entero, nadie dentro) y el jugador lejos: nada que actualizar
+        const dx = px - b.x, dz = pz - b.z; if (dx * dx + dz * dz > b._r2) continue; b._idle = false;
+      }
       b.inside = false;
       b.roofs.forEach((r, i) => { const inn = inRect(b, P.pos.x, P.pos.z, r.rect), tgt = inn ? 1 : 0; r.cut += (tgt - r.cut) * Math.min(1, dt * 7); if (Math.abs(r.cut - tgt) < .01) r.cut = tgt; r.g.visible = r.cut < .98; if (r.g.visible) r.slab.material.opacity = 1 - r.cut; if (i === 0 && inn) b.inside = true; });
       b.cut = b.roofs.length ? b.roofs[0].cut : 0; if (b.fascia) b.fascia.visible = b.cut < .5;
       for (const p of b.near) if (!p.dead) p.g.scale.y = 1 - .72 * b.cut;
+      if (!b.inside && b.cut === 0 && b.roofs.every(r => r.cut === 0)) {
+        if (b._r2 === undefined) { let m = 0; for (const r of b.roofs) for (const x of [r.rect.x0, r.rect.x1]) for (const z of [r.rect.z0, r.rect.z1]) m = Math.max(m, Math.hypot(x, z)); b._r2 = (m + 2) * (m + 2); }
+        b._idle = true;
+      }
     }
   }
   /* ---------- API para el generador de mapas (src/mapa.js, src/mapa_distrito.js) ----------
@@ -1169,6 +1285,14 @@
     if (BLD[tipo]) { const b = OBJ.building(tipo, x, z, rot, fac); if (b) b.isBuilding = true; return b; }
     if (!SP[tipo]) { if (!OBJ._warned[tipo]) { OBJ._warned[tipo] = 1; console.warn('placeObject: tipo desconocido «' + tipo + '»'); } return null; }
     const param = Object.assign({}, o.param || {}); if (o.len !== undefined) param.len = o.len;
+    if (o.yaw !== undefined && SP[tipo].veh && Math.abs(Math.sin(o.yaw * 2)) > .05) {                  // vehículo girado un ángulo libre (choques, atravesados): colisión de 3 cajas a lo largo, sin puertas
+      const p = OBJ.place(tipo, x, z, 0, fac, Object.keys(param).length ? param : null), L2 = p.hx, W2 = p.hz, c = Math.cos(o.yaw), sn = Math.sin(o.yaw), n = 3, sl = L2 * 2 / n;
+      p.g.rotation.y = o.yaw; p.g.updateMatrixWorld(true); dropBoxes(p); p.xb = [];
+      for (let i = 0; i < n; i++) { const lx = -L2 + sl * (i + .5); p.xb.push({ x: p.x + lx * c, z: p.z - lx * sn, hx: Math.abs(sl / 2 * c) + Math.abs(W2 * sn), hz: Math.abs(sl / 2 * sn) + Math.abs(W2 * c), prop: p }); }
+      for (const b of p.xb) boxes.push(b); p.box = p.xb[1]; p.fullBox = p.box; p.hx = L2 * Math.abs(c) + W2 * Math.abs(sn); p.hz = L2 * Math.abs(sn) + W2 * Math.abs(c); p.yaw = o.yaw;
+      if (p.o) p.o.leaves = null;
+      return p;
+    }
     const p = OBJ.place(tipo, x, z, rot, fac, Object.keys(param).length ? param : null);
     if (o.abierto !== undefined && p.o && p.o.leaves) OBJ.setOpen(p, !!o.abierto, true);
     return p;
@@ -1186,7 +1310,7 @@
   };
   OBJ.removeObject = function (r) {
     if (!r) return; if (r.isBuilding) return OBJ.removeBuilding(r);
-    dropBoxes(r); scene.remove(r.g); const i = props.indexOf(r); if (i >= 0) props.splice(i, 1); r.dead = true;
+    dropBoxes(r); scene.remove(r.g); const i = props.indexOf(r); if (i >= 0) props.splice(i, 1); AWAKE.delete(r); r.dead = true;
   };
   OBJ.placeObject = placeObject; OBJ._warned = {}; window.placeObject = placeObject;
   if (/[?&]galeria=1/.test(location.search)) setTimeout(() => OBJ.gallery(), 400);

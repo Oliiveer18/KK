@@ -1,5 +1,10 @@
 # Zombis de la campaña (v0.3.9, rama de campaña; `?mapa=4`)
 
+## Postura y disparos en Distrito completo
+
+Los cuatro tipos caminan con una inclinación moderada, hombros desiguales y movimiento de cabeza. En reposo y al rondar llevan los brazos más bajos; al perseguir o atacar los levantan. El láser y las balas comparten la comprobación de impacto en el plano del juego, con la posición animada de pecho y cabeza además del volumen del cuerpo. Con ratón, apuntar directamente al pecho o la cabeza tiene en cuenta la perspectiva de la cámara. Los impactos conservan el daño del arma y los obstáculos siguen interceptando los disparos.
+
+
 Implementado en `src/zombis.js` (se incrusta con `tools/build.py`). Decisiones del usuario (25-11): los zombis atacan por igual a las 4 facciones y hay 4 tipos. **Los combatientes caídos NO se convierten en zombis** (se había implementado y se quitó el mismo día).
 
 ## Tipos
@@ -47,3 +52,21 @@ Equilibrio (vida, daño, velocidades, cuántos zombis, la horda), infestación d
 
 ## Más población (27-11)
 ~950 en el distrito al empezar (densidades ×1,6), 4 de cada 10 edificios con zombis dentro, 8 hordas (dos por cuarto) y reposición hasta 880 vivos; límite de 1.100 simulados. Coste medido: ~4 ms por actualización con 100 combatientes (headless).
+
+
+## Más y más peligrosos (27-11, sin tipos nuevos)
+- **Población**: ~1.700 al empezar (densidades ×1,7; 65 % de los edificios con zombis dentro), reposición hasta 1.700 cada 2 s, **16 hordas** de ~25 (15 caminantes, 6 corredores, 2 pesados, 2 gritones) que migran; mezcla suelta con más corredores y pesados (corredor 17–20 %, pesado 9 %). Límite 2.200 simulados, 240 dibujados.
+- **Más peligrosos**: caminante 2,4 → 2,8 m/s, vista 14 → 17 m, daño 12 → 15; corredor 5,0 → 5,6 m/s, vista 22 m; pesado 380 de vida y 44 de daño; disparos y explosiones se oyen un 25 % más lejos; los dormidos despiertan a 9 m (antes 5,5); correr se oye (+1,3 m por m/s) y agacharse menos; persiguen 8 s sin ver (antes 5) y hasta 42 m; al perder al objetivo rondan en vez de volver a dormir (85 %).
+- **Táctica de grupo**: cuando varios persiguen, cada uno elige su lado y **rodean** en vez de hacer cola; **embestida** (+55 % de velocidad durante 0,9 s a menos de 7 m, cada 3,5–6,5 s) para que no se pueda ir siempre justo por delante; alerta en cadena a 28 m.
+- **Calor de combate**: cada disparo, explosión o grito calienta su zona (celdas de 32 m, se enfría solo) y las hordas que migran tiran hacia las zonas calientes (60 %): acuden a los tiroteos y a los puntos de captura disputados. Sin cebos ni alarmas.
+- **Medido** (jugador quieto, un ruido de fusil cada 1,5 s, 60 s, sin defenderse): cae a los 56 → 28 s (casco), 21 → 10 s (residencial), 17 → 4 s (comercios); en la plaza de aguantar 60 s a caer a los 19 s con hasta 55 perseguidores. `?zdif=0.7` multiplica el daño de los zombis para ajustar sin tocar el código.
+- **Rendimiento**: mapa de cercanía de 16 m en vez de preguntar a cada combatiente por cada zombi; rejilla de zombis para balas y rayos (`?nozgrid`); huecos de dibujo estables (antes se reasignaban por distancia cada fotograma y se recoloreaban hasta 240 zombis); `toDebris` buscaba el objeto de cada trozo recorriendo los ~22.000 (10–20 ms al romper un vehículo) y `updateFires` recorría todos los objetos por cada fuego: ahora por enlace e índice espacial.
+
+
+## Presión en los puntos de captura (27-11)
+Antes, ningún punto tenía un solo zombi en su zona (la población se reparte por zonas, los bots la barren y la reposición exigía estar a > 70 m de cualquier combatiente). Ahora cada punto (menos los refugios) tiene:
+- **Guarnición propia** (150 en la Plaza y 50 en los demás a pleno rendimiento (el 60 % al empezar, subiendo con los puntos de la mejor facción; la Plaza los reparte hasta 70 m)): el 40 % dentro de la zona y el resto a 6–45 m, dormidos o rondando. Se rellena en grupos de hasta 8 cada 6–12 s, sólo fuera de la pantalla del jugador.
+- **Oleadas dirigidas** (la primera a los 40–70 s, luego cada 110–170 s): aparecen a 75–115 m fuera de la vista como una horda y llegan por ruta al punto. Tamaño 5 + hasta 4 según los combatientes que haya dentro; mezcla con más corredores y pesados según avanza la partida; como mucho 3 oleadas vivas a la vez.
+- **Dificultad creciente**: intensidad ×1 al empezar y hasta ×2,6 al final, solo según los puntos de la mejor facción (puntos / meta), nunca por tiempo. `?zpunto=N` la multiplica.
+- Sin cambios en las reglas de captura ni avisos previos (decisión del usuario).
+- Medido (con 200 bots barriendo): al empezar 2–5 zombis dentro de cada zona y 9–27 a ≤ 40 m (antes 0 y 0–9); a los 4 min sigue habiendo 1–10 en la Plaza y presencia menor en el resto.

@@ -11,7 +11,7 @@ Se entra desde la pantalla de inicio (**LIGA 5 vs 5 · MODO OFICIAL**) o con `?l
 
 ## Club y bots
 - **Plantilla** de 7 bots, de los que juegan 4 contigo.
-- **Rol** (arma): asalto (fusil), tirador (precisión), apoyo (ametralladora), ingeniero (escopeta semi), explorador (subfusil).
+- **Rol** = una de las clases del juego, con su arma y su comportamiento: asalto (escopeta semi), fusilero (fusil), médico (subfusil), apoyo (ametralladora), flanqueador (subfusil .45), tirador (precisión).
 - **Atributos del 1 al 20** que cambian cómo juegan (`partida.js`):
   - puntería: dispersión;
   - reacción: tiempo hasta el primer disparo;

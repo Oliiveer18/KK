@@ -19,7 +19,7 @@ with sync_playwright() as p:
       roles:[...new Set(s.roster.map(q=>q.role))].length,attrs:Object.keys(s.roster[0].at).length,txt:document.getElementById('liga').textContent.slice(0,120),market:s.market.length,started:started}}''')
     print(r)
     chk(r['vis'] and r['started'], 'la pantalla de la liga se abre (sin arrancar el polígono por detrás)')
-    chk(r['roster'] == 7 and r['line'] == 4 and r['roles'] == 5 and r['attrs'] == 6, 'plantilla de 7 bots (5 roles, 6 atributos) y 4 titulares + tú')
+    chk(r['roster'] == 7 and r['line'] == 4 and r['roles'] >= 6 and r['attrs'] == 6, 'plantilla de 7 bots (los 6 roles = clases del juego, 6 atributos) y 4 titulares + tú')
     chk(r['clubs'] == 8 and r['rounds'] == 14, '8 clubes, 14 jornadas (ida y vuelta)')
     # 2. mercado: fichar y vender (presupuesto y tope)
     r = ev('''()=>{const s=LIGA._state(),b0=s.budget;s.budget=9999;const sold=s.roster.find(q=>!s.lineup.includes(q.id));[...document.querySelectorAll('#liga button')].find(x=>/Mercado/.test(x.textContent)).click();
@@ -35,11 +35,11 @@ with sync_playwright() as p:
     ev('begin()'); pg.wait_for_timeout(300)
     r = ev('''([a,c])=>{menuOpen=true;const E=MX.M.ents;return {n:[E.filter(e=>e.team===0).length,E.filter(e=>e.team===1).length],objs:MX.SQ.objs.map(o=>o.code).join(''),half:[WORLD.x,WORLD.z],
       prof:E.filter(e=>e.prof).length,taskA:E.find(e=>e.ligaP===a).ligaTask,taskC:E.find(e=>e.ligaP===c).ligaTask,names:MX.ligaNames,zom:MX.zom.list.length,meta:MX.SQ.meta,
-      weap:E.filter(e=>e.prof).every(e=>e.w.sid==={asalto:'F1',tirador:'F2',apoyo:'H1',ingeniero:'E2',explorador:'S1'}[e.prof.role])}}''', plan)
+      weap:E.filter(e=>e.prof).every(e=>e.w.sid==={asalto:'E2',fusilero:'F1',medico:'S1',apoyo:'H1',flanqueador:'S2',tirador:'F2'}[e.prof.role]&&e.cls==={asalto:'asa',fusilero:'fus',medico:'med',apoyo:'apo',flanqueador:'fla',tirador:'fra'}[e.prof.role])}}''', plan)
     print(r)
     chk(r['n'] == [5, 5] and r['objs'] == 'ABC' and r['zom'] == 0 and r['meta'] == 200, '5 contra 5, puntos A B C, sin zombis, meta 200')
     chk(abs(r['half'][0] - 54.4) < .1 and abs(r['half'][1] - 34.4) < .1, 'mapa de 110 × 70 m')
-    chk(r['prof'] == 9 and r['weap'], 'los 9 bots salen con su ficha y el arma de su rol')
+    chk(r['prof'] == 9 and r['weap'], 'los 9 bots salen con su ficha, la clase y el arma de su rol')
     chk(r['taskA'] == 'A' and r['taskC'] == 'C', 'tus bots siguen el plan (A y C)')
     # 5. ganar y cerrar el partido
     r = ev('''()=>{MX.pl.inv=1e9;const e=MX.M.ents.find(q=>q.team===0&&q.bot);e.kills=3;e.caps=1;MX.SQ.score[0]=199;MX.SQ.score[1]=120;MX.SQ.objs[0].owner=0;for(let i=0;i<60*6&&!MX.M.over;i++)update(1/60);

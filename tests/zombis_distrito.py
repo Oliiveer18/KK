@@ -1,4 +1,4 @@
-"""Población de zombis del distrito (?mapa=6): cientos repartidos por zonas como vivía la gente, igual para las 4 facciones (por cuartos), algunos dormidos
+"""Población de zombis del distrito (?mapa=6&escala=.75): cientos repartidos por zonas como vivía la gente, igual para las 4 facciones (por cuartos), algunos dormidos
 dentro de los edificios, 8 hordas que migran entre barrios, refugios limpios al empezar, simulación barata lejos de los combatientes y dibujo sólo de
 los cercanos a la cámara."""
 import os, sys, time
@@ -10,7 +10,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true}')
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300); ev('()=>{menuOpen=true}')
     r = ev('''()=>{const Z=MX.zom.list,q=[0,0,0,0];for(const z of Z){if(z.horde)continue;q[(z.p.x<0?0:1)+(z.p.z<0?0:2)]++}
       const inB=Z.filter(z=>OBJ.insideBuilding(z.p.x,z.p.z)).length, hordes=new Set(Z.filter(z=>z.horde).map(z=>z.horde)).size;
       const nearRef=Z.filter(z=>MX.M.spawn.some(a=>a.some(s=>Math.hypot(s.x-z.p.x,s.z-z.p.z)<40))).length;

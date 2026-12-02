@@ -1,4 +1,4 @@
-"""El distrito completo (?mapa=6, v3 simétrico) tiene sentido e igualdad entre facciones: carreteras unidas, nada que no deba estar en la calzada, retenes por los que se puede pasar, edificios y árboles fuera de las calles,
+"""El distrito completo (?mapa=6&escala=.75, v3 simétrico) tiene sentido e igualdad entre facciones: carreteras unidas, nada que no deba estar en la calzada, retenes por los que se puede pasar, edificios y árboles fuera de las calles,
 refugios con salida, todo alcanzable a pie, todos los tipos de objeto (salvo los niveles de mejora) y los 11 edificios presentes."""
 import os, sys
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_page(viewport={'width': 1100, 'height': 700}); pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(1500)
     # 1) carreteras unidas: cada extremo de calle está en el borde del mapa o sobre otra calle
     r = ev('''()=>{const D=MAPA.data.M2(),RI=MAPA.roadIndex(D.roads),out=[];for(const r of D.roads){const P=r.pts||(r.axis==='x'?[[r.a0,r.c],[r.a1,r.c]]:[[r.c,r.a0],[r.c,r.a1]]);for(const [i,e] of [[0,P[0]],[1,P[P.length-1]]]){
         const edge=Math.abs(e[0])>=495||Math.abs(e[1])>=495||D.refuges.some(f=>Math.abs(e[0]-f.x)<=f.w/2+6&&Math.abs(e[1]-f.z)<=f.d/2+6);let onOther=false;if(!edge){onOther=RI.near(e[0],e[1],3.8,r)}   /* hasta la acera de la otra calle: las esquinas se prolongan para cerrar la acera */if(!edge&&!onOther)out.push([r.name,i?'fin':'inicio',Math.round(e[0]),Math.round(e[1])])}}

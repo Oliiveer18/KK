@@ -27,7 +27,12 @@ TAG_INV = '<script src="inventario.js"></script>'
 TAG_PARTIDA = '<script src="partida.js"></script>'
 TAG_ZOMBIS = '<script src="zombis.js"></script>'
 TAG_ESCUADRAS = '<script src="escuadras.js"></script>'
-TAG_LIGA = '<script src="liga.js"></script>'
+TAG_RENDIMIENTO = '<script src="rendimiento.js"></script>'
+TAG_EFECTOS = '<script src="efectos.js"></script>'
+TAG_CLASES = '<script src="clases.js"></script>'
+TAG_ESTILO = '<script src="estilo.js"></script>'
+
+MODULOS_EXTRA = ['interactuar.js', 'economia.js', 'desguace.js', 'logistica.js', 'refugios.js', 'ingenieros.js', 'defensa.js', 'ofensiva.js', 'persecucion.js', 'reaparicion.js', 'liga.js']
 
 def leer_wav(p):
     with wave.open(str(p)) as w:
@@ -165,7 +170,7 @@ def main():
     js = '/* generado por tools/build.py a partir de assets/audio: no editar a mano */\nconst SOUND_DATA = ' + json.dumps(datos) + ';\n'
     (RAIZ / 'src' / 'sonidos.js').write_text(js, encoding='utf-8')
     fuente = (RAIZ / 'src' / 'prototipo.html').read_text(encoding='utf-8')
-    for tag in (TAG_THREE, TAG_SONIDOS, TAG_MAPA, TAG_COMP, TAG_MAPAD, TAG_OBRAS, TAG_INV, TAG_PARTIDA, TAG_ZOMBIS, TAG_ESCUADRAS, TAG_LIGA):
+    for tag in (TAG_THREE, TAG_SONIDOS, TAG_MAPA, TAG_COMP, TAG_MAPAD, TAG_OBRAS, TAG_INV, TAG_PARTIDA, TAG_ZOMBIS, TAG_ESCUADRAS, TAG_RENDIMIENTO, TAG_EFECTOS, TAG_CLASES):
         if tag not in fuente:
             raise SystemExit('Falta la etiqueta en src/prototipo.html: ' + tag)
     three = (RAIZ / 'src' / 'three.min.r128.js').read_text(encoding='utf-8')
@@ -181,6 +186,18 @@ def main():
     escuadras = (RAIZ / 'src' / 'escuadras.js').read_text(encoding='utf-8')
     if '</script' in escuadras:
         raise SystemExit('src/escuadras.js no puede contener </script')
+    clases = (RAIZ / 'src' / 'clases.js').read_text(encoding='utf-8')
+    if '</script' in clases:
+        raise SystemExit('src/clases.js no puede contener </script')
+    estilo = (RAIZ / 'src' / 'estilo.js').read_text(encoding='utf-8')
+    if '</script' in estilo:
+        raise SystemExit('src/estilo.js no puede contener </script')
+    efectos = (RAIZ / 'src' / 'efectos.js').read_text(encoding='utf-8')
+    if '</script' in efectos:
+        raise SystemExit('src/efectos.js no puede contener </script')
+    rendimiento = (RAIZ / 'src' / 'rendimiento.js').read_text(encoding='utf-8')
+    if '</script' in rendimiento:
+        raise SystemExit('src/rendimiento.js no puede contener </script')
     objetos = (RAIZ / 'src' / 'objetos.js').read_text(encoding='utf-8')
     if '</script' in objetos:
         raise SystemExit('src/objetos.js no puede contener </script')
@@ -188,12 +205,16 @@ def main():
         raise SystemExit('src/zombis.js no puede contener </script')
     if '</script' in partida:
         raise SystemExit('src/partida.js no puede contener </script')
-    liga = (RAIZ / 'src' / 'liga.js').read_text(encoding='utf-8')
-    if '</script' in liga:
-        raise SystemExit('src/liga.js no puede contener </script')
     inventario = (RAIZ / "src" / "inventario.js").read_text(encoding="utf-8")
     obras = (RAIZ / "src" / "obras.js").read_text(encoding="utf-8")
-    salida = fuente.replace(TAG_LIGA, "<script>" + liga + "</script>").replace(TAG_OBRAS, "<script>" + obras + "</script>").replace(TAG_INV, "<script>" + inventario + "</script>").replace(TAG_THREE, '<script>' + three + '</script>').replace(TAG_SONIDOS, '<script>' + js + '</script>').replace(TAG_OBJETOS, '<script>' + objetos + '</script>').replace(TAG_MAPA, '<script>' + mapa + '</script>').replace(TAG_COMP, '<script>' + comp + '</script>').replace(TAG_MAPAD, '<script>' + mapad + '</script>').replace(TAG_PARTIDA, '<script>' + partida + '</script>').replace(TAG_ZOMBIS, '<script>' + zombis + '</script>').replace(TAG_ESCUADRAS, '<script>' + escuadras + '</script>')
+    salida = fuente.replace(TAG_OBRAS, "<script>" + obras + "</script>").replace(TAG_INV, "<script>" + inventario + "</script>").replace(TAG_THREE, '<script>' + three + '</script>').replace(TAG_SONIDOS, '<script>' + js + '</script>').replace(TAG_OBJETOS, '<script>' + objetos + '</script>').replace(TAG_MAPA, '<script>' + mapa + '</script>').replace(TAG_COMP, '<script>' + comp + '</script>').replace(TAG_MAPAD, '<script>' + mapad + '</script>').replace(TAG_PARTIDA, '<script>' + partida + '</script>').replace(TAG_ZOMBIS, '<script>' + zombis + '</script>').replace(TAG_ESCUADRAS, '<script>' + escuadras + '</script>').replace(TAG_RENDIMIENTO, '<script>' + rendimiento + '</script>').replace(TAG_EFECTOS, '<script>' + efectos + '</script>').replace(TAG_CLASES, '<script>' + clases + '</script>').replace(TAG_ESTILO, '<script>' + estilo + '</script>')
+    for nombre in MODULOS_EXTRA:                                   # módulos nuevos (v4): se incrustan igual que el resto
+        f = RAIZ / 'src' / nombre
+        if f.exists():
+            txt = f.read_text(encoding='utf-8')
+            if '</script' in txt:
+                raise SystemExit(f'src/{nombre} no puede contener </script')
+            salida = salida.replace(f'<script src="{nombre}"></script>', '<script>' + txt + '</script>')
     (RAIZ / 'index.html').write_text(salida, encoding='utf-8')
     print(f'sonidos.js {len(js)/1024:.0f} KB, index.html {len(salida)/1024:.0f} KB')
 

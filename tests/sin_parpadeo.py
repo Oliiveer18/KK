@@ -1,4 +1,4 @@
-"""Sin parpadeo de píxeles (z-fighting) dentro de las tiendas del distrito (?mapa=6). Al entrar, el tejado deja de tapar el interior; si dos superficies
+"""Sin parpadeo de píxeles (z-fighting) dentro de las tiendas del distrito (?mapa=6&escala=.75). Al entrar, el tejado deja de tapar el interior; si dos superficies
 opacas están exactamente en el mismo plano, la GPU no sabe cuál va delante y los píxeles «bailan» al moverse (más en el móvil).
 Comprueba: (1) el suelo de cada edificio no coincide con ninguna otra superficie opaca (rayos verticales por toda la planta); (2) dentro de cada objeto
 ninguna pieza de distinto material comparte cara con otra mirando al mismo lado; (3) lo mismo en las franjas y remates de la fachada del edificio."""
@@ -11,8 +11,8 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&nolazy'); pg.wait_for_timeout(1000); ev('begin()'); ev('()=>{menuOpen=true}')
-    r = ev('''()=>{scene.updateMatrixWorld(true);const rc=new THREE.Raycaster(),floor={},box=new THREE.Box3();
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&nolazy'); pg.wait_for_timeout(1000); ev('begin()'); ev('()=>{menuOpen=true}')
+    r = ev('''()=>{scene.updateMatrixWorld(true);const rc=new THREE.Raycaster(),floor={},box=new THREE.Box3(); rc.camera=camera;
       const SH=['super','mini','pharm','clinic','warehouse','station','gasshop'];
       for(const bd of OBJ.buildings){if(!SH.includes(bd.kind))continue;let n=0;
         for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){const sw=Math.abs(Math.sin(bd.rot))>.5,hx=(sw?bd.D:bd.W)/2-.4,hz=(sw?bd.W:bd.D)/2-.4;

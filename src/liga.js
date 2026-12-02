@@ -8,8 +8,10 @@
    Tras cada partido: experiencia (sube de nivel y mejora atributos), forma, cansancio y lesiones. Todo se guarda en este dispositivo. */
 (function () {
   const KEY = 'kk_liga_v1';
-  const ROLES = { asalto: { n: 'Asalto', w: 'F1', b: { pun: 1, rea: 1 } }, tirador: { n: 'Tirador', w: 'F2', b: { pun: 3, mov: -1 } }, apoyo: { n: 'Apoyo', w: 'H1', b: { tem: 2, equ: 1 } },
-    ingeniero: { n: 'Ingeniero', w: 'E2', b: { equ: 2, tem: 1 } }, explorador: { n: 'Explorador', w: 'S1', b: { mov: 3, rea: 1 } } };
+  /* roles = las clases del juego (clases.js): misma arma y mismo comportamiento de clase */
+  const ROLES = { asalto: { n: 'Asalto', w: 'E2', c: 'asa', b: { rea: 1, mov: 1 } }, fusilero: { n: 'Fusilero', w: 'F1', c: 'fus', b: { pun: 1, tem: 1 } }, medico: { n: 'Médico', w: 'S1', c: 'med', b: { equ: 3 } },
+    apoyo: { n: 'Apoyo', w: 'H1', c: 'apo', b: { tem: 2, equ: 1 } }, flanqueador: { n: 'Flanqueador', w: 'S2', c: 'fla', b: { mov: 3, rea: 1 } }, tirador: { n: 'Tirador', w: 'F2', c: 'fra', b: { pun: 3, mov: -1 } } };
+  const OLD_ROLE = { ingeniero: 'medico', explorador: 'flanqueador' };            // partidas guardadas con los roles antiguos
   const RK = Object.keys(ROLES);
   const ATTR = [['pun', 'Puntería'], ['rea', 'Reacción'], ['tem', 'Temple'], ['mov', 'Movilidad'], ['lid', 'Liderazgo'], ['equ', 'Equipo']];
   const TRAITS = { sereno: 'Sereno bajo fuego', impulsivo: 'Impulsivo', halcon: 'Ojo de halcón', veloz: 'Veloz', lider: 'Líder nato', sanitario: 'Sanitario' };
@@ -41,7 +43,7 @@
   }
   MX.roleWeapon = e => { const s = ROLES[e.prof.role] ? ROLES[e.prof.role].w : 'F1', i = WP.findIndex(w => w.sid === s); return i >= 0 ? i : 0; };
   /* ---------- guardado ---------- */
-  const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { UID = s.uid || UID; return s; } } catch (e) { } return null; };
+  const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) { UID = s.uid || UID; const fix = p => { if (OLD_ROLE[p.role]) p.role = OLD_ROLE[p.role]; }; (s.roster || []).forEach(fix); (s.market || []).forEach(fix); (s.clubs || []).forEach(c => (c.roster || []).forEach(fix)); return s; } } catch (e) { } return null; };
   const save = s => { s.uid = UID; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } };
   /* ---------- temporada ---------- */
   function fixtures(n) {                                                             // ida y vuelta, método del círculo
@@ -59,7 +61,7 @@
   function refreshMarket(s) { s.market = [...Array(6)].map(() => gen(s.div, null, (rnd() - .3) * 3)); }
   function newGame(name) {
     const s = { v: 1, season: 1, div: 0, budget: 150, club: { name: name || 'Tu club' }, roster: [], plan: {}, lineup: [], me: { st: { pj: 0, k: 0, d: 0, cap: 0, rev: 0 } }, hist: [] };
-    for (const r of RK) s.roster.push(gen(0, r)); s.roster.push(gen(0, 'asalto'), gen(0, null));
+    for (const r of RK) s.roster.push(gen(0, r)); s.roster.push(gen(0, null));   // uno de cada rol (6) y uno más
     s.lineup = s.roster.slice().sort((a, b) => ovr(b) - ovr(a)).slice(0, 4).map(p => p.id); s.lineup.forEach((id, i) => { s.plan[id] = ['A', 'B', 'conmigo', 'conmigo'][i]; });   // plan por defecto: uno a A, otro a B y dos contigo
     newSeason(s); save(s); return s;
   }

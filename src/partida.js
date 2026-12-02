@@ -40,7 +40,7 @@ const HOT = [[0, 0], [0, -20], [0, 20], [22, -20], [-22, -20], [22, 20], [-22, 2
 function placeProp(spec, checkEnts) {
   const sp = PSPEC[spec.type], tg = new THREE.Group(), b = sp.build(tg), sw = Math.abs(Math.sin(spec.rot || 0)) > .5, hx = (sw ? b.hz : b.hx) + .1, hz = (sw ? b.hx : b.hz) + .1;
   for (const o of boxesIn(spec.x - hx, spec.z - hz, spec.x + hx, spec.z + hz)) if (Math.abs(o.x - spec.x) < o.hx + hx && Math.abs(o.z - spec.z) < o.hz + hz) return null;
-  if (checkEnts) for (const e of M.ents) if (!e.dead && Math.hypot(e.p.x - spec.x, e.p.z - spec.z) < 1.6) return null;
+  if (checkEnts) for (const e of M.ents) if (!e.dead && Math.sqrt((e.p.x - spec.x) * (e.p.x - spec.x) + (e.p.z - spec.z) * (e.p.z - spec.z)) < 1.6) return null;
   const p = addProp(spec.type, spec.x, spec.z, spec.rot || 0); p.spec = spec; M.props.push(p); return p;
 }
 function navResize(half) {                                                          // reajusta la malla de navegación al tamaño del mundo (distrito)
@@ -49,8 +49,8 @@ function navResize(half) {                                                      
 }
 function buildDistrict() {                                                           // campaña sobre el distrito generado por MAPA (src/mapa.js + mapa_distrito.js)
   for (const o of OBST) { o.m.visible = false; const i = boxes.indexOf(o.bx); if (i >= 0) boxes.splice(i, 1); }
-  for (const p of props.slice()) { scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); }
-  props.length = 0; for (const tg of targets) scene.remove(tg.g); targets.length = 0;
+  for (let i_p = 0, A_p = props.slice(); i_p < A_p.length; i_p++) { const p = A_p[i_p]; scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); }
+  props.length = 0; AWAKE.clear(); for (const tg of targets) scene.remove(tg.g); targets.length = 0;
   grid.visible = false;                                                             // la cuadrícula de referencia de la arena no se usa en el distrito
   const D = MAPA.build(MAPA.data[MX.dataId || 'M1']());
   if (D.info && D.info.refugeRects && typeof OBRAS !== 'undefined' && OBRAS.adopt) OBRAS.adopt(D.info.refugeRects);   // muros y portones de los refugios del distrito: obras de su facción (reparar y mejorar)
@@ -65,8 +65,8 @@ function buildMap() {
   if (MX.district) return buildDistrict();
   /* se aparta la arena original (mapa 1) y los blancos: aquí los rivales son los bots */
   for (const o of OBST) { o.m.visible = false; const i = boxes.indexOf(o.bx); if (i >= 0) boxes.splice(i, 1); }
-  for (const p of props.slice()) { scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); }
-  props.length = 0; for (const t of targets) scene.remove(t.g); targets.length = 0;
+  for (let i_p = 0, A_p = props.slice(); i_p < A_p.length; i_p++) { const p = A_p[i_p]; scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); }
+  props.length = 0; AWAKE.clear(); for (const t of targets) scene.remove(t.g); targets.length = 0;
   WORLD.x = 49.6; WORLD.z = 29.6; border.scale.set(WORLD.x / 40, 1, WORLD.z / 40);
   /* suelo: bases, plaza central y carriles */
   floorRect(-43.8, 0, 12.4, 22.4, 0x1b2d4d, .006); floorRect(43.8, 0, 12.4, 22.4, 0x4d1f1b, .006);
@@ -136,14 +136,14 @@ function forceWeapon(i) {
 function armoryTick(dt) {
   const dead = M.ents[0].dead;
   for (const a of M.armory) {
-    const near = !dead && Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < 1;
-    if (near && a.armed) { a.armed = false; a.pend = true; } else if (Math.hypot(P.pos.x - a.x, P.pos.z - a.z) > 1.6) a.armed = true;
+    const near = !dead && Math.sqrt((P.pos.x - a.x) * (P.pos.x - a.x) + (P.pos.z - a.z) * (P.pos.z - a.z)) < 1;
+    if (near && a.armed) { a.armed = false; a.pend = true; } else if (Math.sqrt((P.pos.x - a.x) * (P.pos.x - a.x) + (P.pos.z - a.z) * (P.pos.z - a.z)) > 1.6) a.armed = true;
     if (a.pend && (!near || wi === a.i)) a.pend = false;
     if (a.pend && tryEquip(a.i)) a.pend = false;                                      // si estaba recargando o cambiando, reintenta hasta que pueda
     const eq = M.slots.includes(a.i); a.pm.material.color.setHex(eq ? 0xd8a82a : 0x3a4660); a.pm.material.emissive.setHex(eq ? 0x4a3a08 : 0); a.gm.rotation.y += dt * .8;
   }
   for (const q of M.pads) {
-    const d = Math.hypot(P.pos.x - q.x, P.pos.z - q.z);
+    const d = Math.sqrt((P.pos.x - q.x) * (P.pos.x - q.x) + (P.pos.z - q.z) * (P.pos.z - q.z));
     if (!dead && d < 1 && q.armed) { q.armed = false; q.flash = .4; q.fn(); } else if (d > 1.6) q.armed = true;
     q.flash = Math.max(0, q.flash - dt); q.m.scale.set(1 + q.flash, 1 + q.flash * 2, 1 + q.flash); q.m.material.emissiveIntensity = .35 + q.flash * 2;
   }
@@ -151,20 +151,97 @@ function armoryTick(dt) {
 
 /* ============================ NAVEGACIÓN ============================ */
 const NV = { cs: 1, w: 104, h: 64, ox: -52, oz: -32 }; NV.n = NV.w * NV.h; NV.bl = new Uint8Array(NV.n); MX.NV = NV;
-function navBuild() {
-  NV.bl.fill(0); const inf = .62;
-  for (const b of boxes) {
-    const ix0 = Math.max(0, Math.floor((b.x - b.hx - inf - NV.ox) / NV.cs)), ix1 = Math.min(NV.w - 1, Math.floor((b.x + b.hx + inf - NV.ox) / NV.cs));
-    const iz0 = Math.max(0, Math.floor((b.z - b.hz - inf - NV.oz) / NV.cs)), iz1 = Math.min(NV.h - 1, Math.floor((b.z + b.hz + inf - NV.oz) / NV.cs));
-    for (let iz = iz0; iz <= iz1; iz++) for (let ix = ix0; ix <= ix1; ix++) {
-      const cx = NV.ox + (ix + .5) * NV.cs, cz = NV.oz + (iz + .5) * NV.cs, dx = Math.max(Math.abs(cx - b.x) - b.hx, 0), dz = Math.max(Math.abs(cz - b.z) - b.hz, 0);
-      if (dx * dx + dz * dz < inf * inf) NV.bl[iz * NV.w + ix] = 1;
-    }
+const navMargin = .62;
+const navDirty = new Set();
+let navReset = false;
+
+// Marcar las celdas de 8 m del índice físico y el margen que ocupa un agente.
+function markNav(g) {
+  if (navReset) return;
+  for (let x=g[0]-1; x<=g[1]+1; x++)
+    for (let z=g[2]-1; z<=g[3]+1; z++) navDirty.add(_bk(x,z));
+}
+function rasterBox(b, left, right, top, bottom) {
+  const ix0=Math.max(left, Math.floor((b.x-b.hx-navMargin-NV.ox)/NV.cs));
+  const ix1=Math.min(right, Math.floor((b.x+b.hx+navMargin-NV.ox)/NV.cs));
+  const iz0=Math.max(top, Math.floor((b.z-b.hz-navMargin-NV.oz)/NV.cs));
+  const iz1=Math.min(bottom, Math.floor((b.z+b.hz+navMargin-NV.oz)/NV.cs));
+  for (let iz=iz0; iz<=iz1; iz++) for (let ix=ix0; ix<=ix1; ix++) {
+    const dx=Math.max(Math.abs(NV.ox+(ix+.5)*NV.cs-b.x)-b.hx,0);
+    const dz=Math.max(Math.abs(NV.oz+(iz+.5)*NV.cs-b.z)-b.hz,0);
+    if (dx*dx+dz*dz < navMargin*navMargin) NV.bl[iz*NV.w+ix]=1;
   }
+}
+let navVer = 0, navFull = 0;
+function navBuild() {
+  navVer++; navFull++; NV.bl.fill(0);
+  for (const b of boxes) rasterBox(b,0,NV.w-1,0,NV.h-1);
+  navReset=false;
+  navDirty.clear();
+  BOXG.markNav = MX.dataId==='M2' ? markNav : null;
+  BOXG.resetNav = BOXG.markNav ? () => { navReset=true; } : null;
+}
+function refreshNav() {
+  if (!BOXG.markNav) { navBuild(); return; }
+  _bSync();
+  if (navReset) { navBuild(); return; }
+  const span=BOXG.cs; if (navDirty.size) navVer++;
+  for (const key of navDirty) {
+    const x=(Math.floor(key/8192)-4096)*span, z=(key%8192-4096)*span;
+    // Intervalos semiabiertos: cada centro pertenece a un solo sector.
+    const left=Math.max(0,Math.ceil((x-NV.ox)/NV.cs-.5));
+    const right=Math.min(NV.w,Math.ceil((x+span-NV.ox)/NV.cs-.5));
+    const top=Math.max(0,Math.ceil((z-NV.oz)/NV.cs-.5));
+    const bottom=Math.min(NV.h,Math.ceil((z+span-NV.oz)/NV.cs-.5));
+    if (right<=left || bottom<=top) continue;
+    if (NC.bl) NC.rects.push([left, top, right, bottom]);
+    for (let row=top; row<bottom; row++) NV.bl.fill(0,row*NV.w+left,row*NV.w+right);
+    for (const b of boxesIn(x-navMargin,z-navMargin,x+span+navMargin,z+span+navMargin))
+      rasterBox(b,left,right-1,top,bottom-1);
+  }
+  navDirty.clear();
 }
 if (window.OBJ && OBJ.on) OBJ.on.push(() => { M.navT = 0; });                    // puertas, brechas y objetos nuevos: la malla se rehace en el siguiente fotograma
 const navAt = (x, z) => { const ix = Math.floor((x - NV.ox) / NV.cs), iz = Math.floor((z - NV.oz) / NV.cs); return ix < 0 || iz < 0 || ix >= NV.w || iz >= NV.h ? false : !NV.bl[iz * NV.w + ix]; };
 const cellOf = (x, z) => { const ix = clamp(Math.floor((x - NV.ox) / NV.cs), 0, NV.w - 1), iz = clamp(Math.floor((z - NV.oz) / NV.cs), 0, NV.h - 1); return iz * NV.w + ix; };
+/* ---- ANTI-ATASCO (F2): componentes conectados del mapa de navegación (8 vecinos sin cortar esquinas, igual que la búsqueda de rutas); la mayor es la «principal». Un bot con destino que no avanza en 8 s, o que
+   está dentro de una bolsa aislada, se recoloca en la celda libre de la principal más cercana (sólo fuera de la vista del jugador); antes se quedaba parado minutos (torres con sacos, edificios sin salida). ---- */
+const NC2 = { ver: -1, comp: null, main: -1, t: -99, sizes: null };
+function navComp(force) {
+  if (!force && NC2.ver === navVer && NC2.comp) return NC2; if (!force && performance.now() - NC2.t < 20000 && NC2.comp) return NC2;
+  const W_ = NV.w, H_ = NV.h, N = NV.n; if (!NC2.q || NC2.q.length !== N) { NC2.q = new Int32Array(N); NC2.buf = new Int32Array(N); } const comp = NC2.buf.fill(-1), q = NC2.q, sizes = []; let nc = 0;   /* búferes reutilizados: 4,5 MB de basura cada 20 s se notaban en el presupuesto de basura */
+  for (let s0 = 0; s0 < N; s0++) { if (NV.bl[s0] || comp[s0] >= 0) continue; let h = 0, t = 0, n = 0; q[t++] = s0; comp[s0] = nc;
+    while (h < t) { const c = q[h++]; n++; const cx = c % W_, cz = (c / W_) | 0;
+      for (let k = 0; k < 8; k++) { const nx = cx + DX8[k], nz = cz + DZ8[k]; if (nx < 0 || nz < 0 || nx >= W_ || nz >= H_) continue; const ni = nz * W_ + nx; if (NV.bl[ni] || comp[ni] >= 0) continue;
+        if (k >= 4 && (NV.bl[cz * W_ + nx] || NV.bl[nz * W_ + cx])) continue; comp[ni] = nc; q[t++] = ni; } }
+    sizes.push(n); nc++; }
+  let main = -1, bm = 0; for (let i = 0; i < sizes.length; i++) if (sizes[i] > bm) { bm = sizes[i]; main = i; }
+  NC2.ver = navVer; NC2.comp = comp; NC2.main = main; NC2.sizes = sizes; NC2.t = performance.now(); return NC2;
+}
+MX.navComp = navComp; MX.inMainNav = (x, z) => { const C = navComp(), c = cellOf(x, z); return c >= 0 && C.comp[c] === C.main; };
+function relocate(e) {                                                               // a la celda libre de la componente principal más cercana (≤ 14 celdas)
+  const C = navComp(), c0 = cellOf(e.p.x, e.p.z); if (c0 < 0) return false; const cx = c0 % NV.w, cz = (c0 / NV.w) | 0;
+  for (let r = 1; r <= 14; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= NV.w || nz >= NV.h) continue; const ni = nz * NV.w + nx;
+    if (NV.bl[ni] || C.comp[ni] !== C.main) continue; e.p.set(NV.ox + (nx + .5) * NV.cs, 0, NV.oz + (nz + .5) * NV.cs); e.v.set(0, 0, 0); e.goal = null; e.path = null; e.needPath = true; e.pj = false; e.stuckN = 0; e._sk = null; MX.stuckFixed = (MX.stuckFixed | 0) + 1; return true; }
+  return false;
+}
+let stuckT = 0;
+function stuckTick(dt) {
+  stuckT -= dt; if (stuckT > 0) return; stuckT = 1; const C = navComp(), px = P.pos.x, pz = P.pos.z;
+  for (let i = 0; i < M.ents.length; i++) { const e = M.ents[i]; if (e.dead || e.isPlayer || e.dwn || e.clsWait) continue;
+    const far = (e.p.x - px) * (e.p.x - px) + (e.p.z - pz) * (e.p.z - pz) > 900;                                    // sólo se recoloca fuera de la vista (> 30 m del jugador)
+    const c = cellOf(e.p.x, e.p.z); if (c >= 0 && C.comp[c] >= 0 && C.comp[c] !== C.main) { if (far) relocate(e); continue; }   // dentro de una bolsa aislada
+    let k = e._sk; if (!k) k = e._sk = { x: e.p.x, z: e.p.z, t: M.t, n: 0 };
+    if (!e.goal || e.holdT > 0 || e.st === 'cover' || (e.st === 'fight' && e.vis) || Math.hypot(e.p.x - k.x, e.p.z - k.z) > 1.5) { k.x = e.p.x; k.z = e.p.z; k.t = M.t; k.side = false; if (!e.goal) k.n = 0; continue; }
+    if (M.t - k.t > 3.5 && !k.side) { k.side = true;                                                          // v4: antes de dar el aviso, un paso lateral para rodear a un compañero quieto o una esquina
+      const gx = e.goal.x - e.p.x, gz = e.goal.z - e.p.z, gl = Math.hypot(gx, gz) || 1, ux = -gz / gl, uz = gx / gl;
+      for (const sg of (e.slot & 1 ? [1, -1] : [-1, 1])) { const nx = e.p.x + ux * sg * 1.3, nz = e.p.z + uz * sg * 1.3; if (navAt(nx, nz) && navAt(e.p.x + ux * sg * .65, e.p.z + uz * sg * .65)) { e.p.x = nx; e.p.z = nz; e.path = null; e.needPath = true; break; } } }
+    if (M.t - k.t > 8) { k.t = M.t; k.side = false; k.n++; e.stuckN = (e.stuckN | 0) + 1;
+      if (k.n >= 2 && far && relocate(e)) { k.n = 0; continue; }                                                     // 2.º aviso: recolocación
+      e.path = null; e.goal = null; e.needPath = true; e.pj = false; }                                                // 1.er aviso: replanificar
+  }
+}
 function nearestFree(c) {
   if (!NV.bl[c]) return c;
   const cx = c % NV.w, cz = (c / NV.w) | 0;
@@ -174,48 +251,128 @@ function nearestFree(c) {
   }
   return -1;
 }
-const AS = { g: new Float32Array(NV.n), par: new Int32Array(NV.n), st: new Uint8Array(NV.n), hf: [], hi: [] };
+const AS = { g: new Float32Array(NV.n), par: new Int32Array(NV.n), st: new Uint8Array(NV.n), hf: new Float64Array(1 << 16), hi: new Int32Array(1 << 16), hn: 0 };   // montículo en arrays tipados (crecen al doble si hace falta): sin basura por búsqueda
+let lastSearchMark = 0;
 const DX8 = [1, -1, 0, 0, 1, 1, -1, -1], DZ8 = [0, 0, 1, -1, 1, -1, 1, -1];
-function hpush(f, i) { const F = AS.hf, I = AS.hi; let k = F.length; F.push(f); I.push(i); while (k > 0) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; I[k] = I[p]; k = p; } F[k] = f; I[k] = i; }
+function hpush(f, i) {
+  if (AS.hn >= AS.hf.length) { const nf = new Float64Array(AS.hf.length * 2); nf.set(AS.hf); AS.hf = nf; const ni = new Int32Array(AS.hi.length * 2); ni.set(AS.hi); AS.hi = ni; }
+  const F = AS.hf, I = AS.hi; let k = AS.hn++; while (k > 0) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; I[k] = I[p]; k = p; } F[k] = f; I[k] = i;
+}
 function hpop() {
-  const F = AS.hf, I = AS.hi, top = I[0], lf = F.pop(), li = I.pop(), n = F.length;
-  if (n) { let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= lf) break; F[k] = F[c]; I[k] = I[c]; k = c; } F[k] = lf; I[k] = li; }
+  const F = AS.hf, I = AS.hi, top = I[0], n = --AS.hn;
+  if (n > 0) { const lf = F[n], li = I[n]; let k = 0; for (;;) { let c = 2 * k + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= lf) break; F[k] = F[c]; I[k] = I[c]; k = c; } F[k] = lf; I[k] = li; }
   return top;
 }
 function lineFree(a, b) {
-  const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz), n = Math.ceil(L / .4);
+  const dx = b.x - a.x, dz = b.z - a.z, L = Math.sqrt((dx) * (dx) + (dz) * (dz)), n = Math.ceil(L / .4);
   for (let i = 1; i < n; i++) { const t = i / n; if (!navAt(a.x + dx * t, a.z + dz * t)) return false; }
   return true;
 }
-function findPath(sx, sz, gx, gz) {
-  const s = nearestFree(cellOf(sx, sz)), g = nearestFree(cellOf(gx, gz)); if (s < 0 || g < 0) return null;
-  const W_ = NV.w, gcx = g % W_, gcz = (g / W_) | 0;
-  AS.st.fill(0); AS.hf.length = 0; AS.hi.length = 0; AS.g[s] = 0; AS.st[s] = 1; AS.par[s] = -1; hpush(0, s); let found = false, expanded = 0, best = s, bestH = 1e9, goalC = g;   // tope de nodos: en un mapa de 1 km² una ruta larga no puede congelar el juego
-  while (AS.hi.length) {
-    const c = hpop(); if (AS.st[c] === 2) continue; AS.st[c] = 2; if (c === g) { found = true; break; }
-    { const hx = Math.abs(c % W_ - gcx), hz = Math.abs(((c / W_) | 0) - gcz), hh = Math.max(hx, hz) + .414 * Math.min(hx, hz); if (hh < bestH) { bestH = hh; best = c; } if (++expanded > 22000) { goalC = best; found = true; break; } }
-    const cx = c % W_, cz = (c / W_) | 0;
+/* A* en dos tiempos: jobInit prepara la búsqueda, jobRun la avanza (hasta un instante límite) y jobFinish construye el camino. findPath (síncrona) las ejecuta de golpe;
+   las rutas de bots, zombis y hordas van por una cola (pathAsync) y se reparten el tiempo de cada fotograma (pathPump: ~2,5 ms en total), así que una ruta larga (hasta 22.000 nodos,
+   12–14 ms en el PC, el triple en el móvil) deja de ser un tirón: se resuelve en varios fotogramas. Sólo hay una búsqueda activa a la vez (comparten los buffers AS). */
+/* A* GRUESO para rutas largas (> 70 m): cuadrícula de 4 m (celda bloqueada si lo están ≥ 8 de sus 16 celdas finas). ~16× menos nodos que el A* fino (el 18 % de las rutas pasaba de 100 m y era el
+   mayor coste de la IA). La ruta se convierte a puntos libres de la malla fina y se alisa comprobando cada tramo con ella; si el bot se atasca (e.stuckN) se pide la ruta fina. ?nogrueso lo desactiva. */
+const NC = { w: 0, h: 0, n: 0, bl: null, g: null, par: null, st: null, mark: 0, ver: -1, t: -99, rects: [], off: /[?&]nogrueso\b/.test(location.search) };
+function ncCells(x0, z0, x1, z1) { for (let cz = Math.max(0, z0); cz <= Math.min(NC.h - 1, z1); cz++) for (let cx = Math.max(0, x0); cx <= Math.min(NC.w - 1, x1); cx++) { let c = 0; for (let dz = 0; dz < 4; dz++) { const z = cz * 4 + dz; if (z >= NV.h) continue; const row = z * NV.w; for (let dx = 0; dx < 4; dx++) { const x = cx * 4 + dx; if (x < NV.w && NV.bl[row + x]) c++; } } NC.bl[cz * NC.w + cx] = c >= 8 ? 1 : 0; } }
+function ncBuild() {
+  NC.w = Math.ceil(NV.w / 4); NC.h = Math.ceil(NV.h / 4); NC.n = NC.w * NC.h;
+  if (!NC.bl || NC.bl.length !== NC.n) { NC.bl = new Uint8Array(NC.n); NC.g = new Float32Array(NC.n); NC.par = new Int32Array(NC.n); NC.st = new Uint8Array(NC.n); NC.mark = 0; }
+  ncCells(0, 0, NC.w - 1, NC.h - 1); NC.ver = navVer; NC.full = navFull; NC.rects.length = 0;
+}
+function ncFree(x, z) {                                                              // celda gruesa libre más cercana (radio ≤ 3) a un punto del mundo
+  const cx = clamp(Math.floor((x - NV.ox) / 4), 0, NC.w - 1), cz = clamp(Math.floor((z - NV.oz) / 4), 0, NC.h - 1);
+  if (!NC.bl[cz * NC.w + cx]) return cz * NC.w + cx;
+  for (let r = 1; r <= 3; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= NC.w || nz >= NC.h) continue; if (!NC.bl[nz * NC.w + nx]) return nz * NC.w + nx; }
+  return -1;
+}
+function coarsePath(sx, sz, gx, gz) {                                                // → lista de puntos del mundo (centros de celdas gruesas) o null
+  if (!NC.bl || NC.full !== navFull) ncBuild(); else if (NC.rects.length) { for (const r of NC.rects) ncCells(r[0] >> 2, r[1] >> 2, r[2] >> 2, r[3] >> 2); NC.rects.length = 0; }   // sólo se rehacen las celdas gruesas tocadas por cambios de la malla
+  if (!NC.bl) return null;
+  const s = ncFree(sx, sz), g = ncFree(gx, gz); if (s < 0 || g < 0) return null; const W = NC.w, gcx = g % W, gcz = (g / W) | 0;
+  if (NC.mark >= 253) { NC.st.fill(0); NC.mark = 0; } const om = NC.mark + 1, cm = om + 1; NC.mark = cm;
+  AS.hn = 0; NC.g[s] = 0; NC.st[s] = om; NC.par[s] = -1; hpush(0, s); let found = false, exp = 0;
+  while (AS.hn > 0) {
+    const c = hpop(); if (NC.st[c] === cm) continue; NC.st[c] = cm; if (c === g) { found = true; break; } if (++exp > 9000) return null;
+    const cx = c % W, cz = (c / W) | 0;
     for (let k = 0; k < 8; k++) {
-      const nx = cx + DX8[k], nz = cz + DZ8[k]; if (nx < 0 || nz < 0 || nx >= W_ || nz >= NV.h) continue;
-      const ni = nz * W_ + nx; if (NV.bl[ni] || AS.st[ni] === 2) continue;
-      if (k >= 4 && (NV.bl[cz * W_ + nx] || NV.bl[nz * W_ + cx])) continue;            // no cortar esquinas
-      const ng = AS.g[c] + (k >= 4 ? 1.414 : 1);
-      if (AS.st[ni] !== 1 || ng < AS.g[ni]) { AS.g[ni] = ng; AS.par[ni] = c; AS.st[ni] = 1; const ex = Math.abs(nx - gcx), ez = Math.abs(nz - gcz); hpush(ng + Math.max(ex, ez) + .414 * Math.min(ex, ez), ni); }
+      const nx = cx + DX8[k], nz = cz + DZ8[k]; if (nx < 0 || nz < 0 || nx >= W || nz >= NC.h) continue; const ni = nz * W + nx; if (NC.bl[ni] || NC.st[ni] === cm) continue;
+      if (k >= 4 && (NC.bl[cz * W + nx] || NC.bl[nz * W + cx])) continue;
+      const ng = NC.g[c] + (k >= 4 ? 1.414 : 1);
+      if (NC.st[ni] !== om || ng < NC.g[ni]) { NC.g[ni] = ng; NC.par[ni] = c; NC.st[ni] = om; const ex = Math.abs(nx - gcx), ez = Math.abs(nz - gcz); hpush(ng + 1.2 * (Math.max(ex, ez) + .414 * Math.min(ex, ez)), ni); }
     }
   }
   if (!found) return null;
-  const pts = []; for (let c = goalC; c !== -1; c = AS.par[c]) pts.push({ x: NV.ox + (c % W_ + .5) * NV.cs, z: NV.oz + (((c / W_) | 0) + .5) * NV.cs });
-  pts.reverse(); pts[0] = { x: sx, z: sz }; if (goalC === g && navAt(gx, gz)) pts[pts.length - 1] = { x: gx, z: gz };
-  const out = []; let i = 0;                                                         // se alisa el camino: se salta a la waypoint más lejana con línea libre
-  while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !lineFree(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
-  return out.length ? out : [{ x: gx, z: gz }];
+  const pts = []; for (let c = g; c !== -1; c = NC.par[c]) pts.push({ x: NV.ox + ((c % W) + .5) * 4, z: NV.oz + (((c / W) | 0) + .5) * 4 }); return pts.reverse();
 }
+function coarseRoute(j) {                                                            // ruta larga por la malla gruesa, alisada con la fina; null si no se puede (se usa el A* fino)
+  const cp = coarsePath(j.sx, j.sz, j.gx, j.gz); if (!cp || cp.length < 2) return null;
+  const P = [{ x: j.sx, z: j.sz }];
+  for (let i = 1; i < cp.length - 1; i++) { const c = nearestFree(cellOf(cp[i].x, cp[i].z)); if (c < 0) continue; P.push({ x: NV.ox + (c % NV.w + .5) * NV.cs, z: NV.oz + (((c / NV.w) | 0) + .5) * NV.cs }); }
+  if (navAt(j.gx, j.gz)) P.push({ x: j.gx, z: j.gz }); else { const c = nearestFree(cellOf(j.gx, j.gz)); if (c < 0) return null; P.push({ x: NV.ox + (c % NV.w + .5) * NV.cs, z: NV.oz + (((c / NV.w) | 0) + .5) * NV.cs }); }
+  const out = []; let i = 0; while (i < P.length - 1) { let k = Math.min(P.length - 1, i + 14); while (k > i + 1 && !lineFree(P[i], P[k])) k--; out.push(P[k]); i = k; }
+  const fin = []; let a = P[0];                                                       // los tramos que la malla fina no deja pasar en línea recta se resuelven con un A* fino local (pocos metros)
+  for (const b of out) { if (lineFree(a, b)) fin.push(b); else { const j2 = { sx: a.x, sz: a.z, gx: b.x, gz: b.z, fine: true }; jobInit(j2); if (!j2.done) jobRun(j2, 1e13); const seg = j2.res !== undefined ? j2.res : jobFinish(j2); if (!seg || !seg.length) return null; for (let q = 0; q < seg.length; q++) fin.push(seg[q]); } a = b; }
+  return fin.length ? fin : [{ x: j.gx, z: j.gz }];
+}
+function jobInit(j) {
+  if (!j.fine && !NC.off && RUTA2 && (j.gx - j.sx) * (j.gx - j.sx) + (j.gz - j.sz) * (j.gz - j.sz) > 4900) { const r = coarseRoute(j); if (r) { j.done = true; j.res = r; return; } }
+  const s = nearestFree(cellOf(j.sx, j.sz)), g = nearestFree(cellOf(j.gx, j.gz)); if (s < 0 || g < 0) { j.done = true; j.res = null; return; }
+  const W_ = NV.w; j.g = g; j.gcx = g % W_; j.gcz = (g / W_) | 0;
+  // Dos marcas por búsqueda (abierto y cerrado). Al agotar el byte se limpia una vez.
+  if (MX.dataId!=='M2' || lastSearchMark>=253) { AS.st.fill(0); lastSearchMark=0; }
+  j.openMark = lastSearchMark + 1; j.closedMark = j.openMark + 1; lastSearchMark = j.closedMark;
+  AS.hn = 0; AS.g[s] = 0; AS.st[s] = j.openMark; AS.par[s] = -1; hpush(0, s);
+  j.found = false; j.expanded = 0; j.best = s; j.bestH = 1e9; j.goalC = g; j.started = true;   // tope de nodos: en un mapa de 1 km² una ruta larga no puede congelar el juego
+}
+function jobRun(j, tEnd) {                                                           // true al terminar; false si se acaba el tiempo (se continúa en el siguiente fotograma)
+  const W_ = NV.w, gcx = j.gcx, gcz = j.gcz, openMark = j.openMark, closedMark = j.closedMark, g = j.g; let n = 0;
+  while (AS.hn > 0) {
+    if ((++n & 127) === 0 && tEnd < 1e12 && performance.now() > tEnd) return false;
+    const c = hpop(); if (AS.st[c] === closedMark) continue; AS.st[c] = closedMark; if (c === g) { j.found = true; break; }
+    { const hx = Math.abs(c % W_ - gcx), hz = Math.abs(((c / W_) | 0) - gcz), hh = Math.max(hx, hz) + .414 * Math.min(hx, hz); if (hh < j.bestH) { j.bestH = hh; j.best = c; } if (++j.expanded > 22000) { j.goalC = j.best; j.found = true; break; } }
+    const cx = c % W_, cz = (c / W_) | 0;
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + DX8[k], nz = cz + DZ8[k]; if (nx < 0 || nz < 0 || nx >= W_ || nz >= NV.h) continue;
+      const ni = nz * W_ + nx; if (NV.bl[ni] || AS.st[ni] === closedMark) continue;
+      if (k >= 4 && (NV.bl[cz * W_ + nx] || NV.bl[nz * W_ + cx])) continue;            // no cortar esquinas
+      const ng = AS.g[c] + (k >= 4 ? 1.414 : 1);
+      if (AS.st[ni] !== openMark || ng < AS.g[ni]) { AS.g[ni] = ng; AS.par[ni] = c; AS.st[ni] = openMark; const ex = Math.abs(nx - gcx), ez = Math.abs(nz - gcz); hpush(ng + 1.35 * (Math.max(ex, ez) + .414 * Math.min(ex, ez)), ni); }
+    }
+  }
+  j.done = true; return true;
+}
+function jobFinish(j) {
+  if (j.res !== undefined) return j.res;
+  if (!j.found) return j.res = null;
+  const W_ = NV.w, sx = j.sx, sz = j.sz, gx = j.gx, gz = j.gz, goalC = j.goalC;
+  const pts = []; for (let c = goalC; c !== -1; c = AS.par[c]) pts.push({ x: NV.ox + (c % W_ + .5) * NV.cs, z: NV.oz + (((c / W_) | 0) + .5) * NV.cs });
+  pts.reverse(); pts[0] = { x: sx, z: sz }; if (goalC === j.g && navAt(gx, gz)) pts[pts.length - 1] = { x: gx, z: gz };
+  const out = []; let i = 0;                                                         // se alisa el camino: se salta a la waypoint más lejana con línea libre
+  while (i < pts.length - 1) { let k = pts.length - 1; while (k > i + 1 && !lineFree(pts[i], pts[k])) k--; out.push(pts[k]); i = k; }
+  return j.res = out.length ? out : [{ x: gx, z: gz }];
+}
+const JQ = []; let JOB = null;
+function findPath(sx, sz, gx, gz) {
+  if (JOB) { JOB.started = false; JQ.unshift(JOB); JOB = null; }                  // una búsqueda a medias se reanuda desde cero después (comparten buffers)
+  const j = { sx, sz, gx, gz, fine: true }; jobInit(j); if (!j.done) jobRun(j, 1e13); return j.res === undefined ? jobFinish(j) : j.res;
+}
+MX.pathAsync = (sx, sz, gx, gz, cb, valid, fine) => { if (JQ.length >= 48) return false; JQ.push({ sx, sz, gx, gz, cb, valid, fine: !!fine }); return true; };   // cb(camino | null); cb(undefined) si ya no hacía falta (valid() falso)
+MX.pathPump = ms => {
+  const tEnd = performance.now() + ms; let guard = 0;
+  while (guard++ < 64) {
+    if (!JOB) { JOB = JQ.shift(); if (!JOB) return; if (JOB.valid && !JOB.valid()) { const cb = JOB.cb; JOB = null; cb(undefined); continue; } if (!JOB.started) jobInit(JOB); }
+    if (!JOB.done && !jobRun(JOB, tEnd)) return;
+    const j = JOB; JOB = null; j.cb(jobFinish(j));
+    if (performance.now() >= tEnd) return;
+  }
+};
 MX.refill = () => refillAll(); MX.syncKit = e => syncKit(e); MX.findPath = findPath; MX.navAt = navAt; MX.lineFree = lineFree; MX.HOT = HOT; MX.coverPoint = (e, tx, tz) => coverPoint(e, tx, tz); MX.segClear = (...a) => segClear(...a);   // para escuadras.js
 
 /* ---- visibilidad: línea libre entre dos puntos (ignorando, si se pide, los objetos bajos: se ve por encima de ellos) y humo ---- */
 function segClear(ax, az, bx, bz, ign1, ign2, lowIgnore) {
-  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 1e-4) return true; const ux = dx / L, uz = dz / L;
-  for (const b of boxesIn(ax, az, bx, bz)) {
+  const dx = bx - ax, dz = bz - az, L = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (L < 1e-4) return true; const ux = dx / L, uz = dz / L;
+  for (let i_b = 0, A_b = boxesIn(ax, az, bx, bz); i_b < A_b.length; i_b++) { const b = A_b[i_b];
     if (b.prop && ((b.prop === ign1 && coverPass(b.prop, ax, az, ux, uz, true)) || b.prop === ign2)) continue;   // su propia cobertura (tras un parapeto, se levantará para disparar)
     if (lowIgnore && b.prop && (b.prop.h <= .95 || isParapet(b.prop))) continue;   // se ve por encima de lo bajo y de los parapetos (a quien está agachado tras uno lo oculta hiddenBehind)
     const r = rayBox2(ax, az, ux, uz, b); if (r && r[0] < L) return false;
@@ -227,13 +384,13 @@ function smokeBlock(ax, az, bx, bz) {
   for (const c of clouds) {
     if (c.t < .8 || c.t > 12.2) continue;
     const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = clamp(((c.x - ax) * dx + (c.z - az) * dz) / L2, 0, 1);
-    if (Math.hypot(ax + dx * t - c.x, az + dz * t - c.z) < c.R + .3) { const ia = Math.hypot(ax - c.x, az - c.z) < c.R + .3, ib = Math.hypot(bx - c.x, bz - c.z) < c.R + .3; if (!(ia && ib)) return true; }
+    if (Math.sqrt((ax + dx * t - c.x) * (ax + dx * t - c.x) + (az + dz * t - c.z) * (az + dz * t - c.z)) < c.R + .3) { const ia = Math.sqrt((ax - c.x) * (ax - c.x) + (az - c.z) * (az - c.z)) < c.R + .3, ib = Math.sqrt((bx - c.x) * (bx - c.x) + (bz - c.z) * (bz - c.z)) < c.R + .3; if (!(ia && ib)) return true; }
   }
   return false;
 }
 function wallBetween(ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 1e-4) return false; const ux = dx / L, uz = dz / L;
-  for (const b of boxesIn(ax, az, bx, bz)) { if (!b.wall || b.prop) continue; const r = rayBox2(ax, az, ux, uz, b); if (r && r[0] < L) return true; }   // muros y árboles del mapa (M.walls), por el índice espacial
+  const dx = bx - ax, dz = bz - az, L = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (L < 1e-4) return false; const ux = dx / L, uz = dz / L;
+  for (let i_b = 0, A_b = boxesIn(ax, az, bx, bz); i_b < A_b.length; i_b++) { const b = A_b[i_b]; if (!b.wall || b.prop) continue; const r = rayBox2(ax, az, ux, uz, b); if (r && r[0] < L) return true; }   // muros y árboles del mapa (M.walls), por el índice espacial
   return false;
 }
 
@@ -262,14 +419,36 @@ function makeEnt(team, n, isPlayer) {
   if (!isPlayer) initBot(e);
   return e;
 }
+/* ---- DIBUJO INSTANCIADO DE LOS BOTS ----
+   Cada bot son ~42 mallas (20 del cuerpo, ~16 de equipo, el arma…) = ~100 llamadas de dibujo con su sombra: con 25–40 bots a la vista eran 2.500–3.800. La figura se sigue montando y
+   posando igual (misma anatomía e IK sobre un Group suelto, fuera de la escena); cada fotograma las mallas visibles de cada bot se copian a mallas instanciadas agrupadas por
+   (geometría, material): unas decenas de llamadas para todos. Misma imagen que antes (mismos shaders, materiales y sombras). ?noinstbot lo desactiva. */
+const BI = { on: !/[?&]noinstbot\b/.test(location.search), m: new Map(), list: [] };
+function biMk(g, cap) { const im = new THREE.InstancedMesh(g.geo, g.mat, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = g.cs; im.receiveShadow = g.rs; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); return im; }
+function biGet(o) {
+  let t = BI.m.get(o.geometry.id); if (!t) BI.m.set(o.geometry.id, t = new Map());
+  let b = t.get(o.material.id); if (!b) { b = { n: 0, cap: 128, geo: o.geometry, mat: o.material, cs: o.castShadow, rs: o.receiveShadow, im: null }; b.im = biMk(b, b.cap); t.set(o.material.id, b); BI.list.push(b); }
+  return b;
+}
+function biAddMesh(o) {
+  if (!o.isMesh) return; let b = o.__bb; if (!b || o.__bm !== o.material.id || o.__bg !== o.geometry.id) { b = o.__bb = biGet(o); o.__bm = o.material.id; o.__bg = o.geometry.id; }
+  if (b.n >= b.cap) { const old = b.im, arr = old.instanceMatrix.array; b.cap *= 2; b.im = biMk(b, b.cap); b.im.instanceMatrix.array.set(arr); scene.remove(old); old.dispose(); }
+  b.im.instanceMatrix.array.set(o.matrixWorld.elements, b.n * 16); b.n++;
+}
+function biBegin() { for (let i = 0; i < BI.list.length; i++) BI.list[i].n = 0; }
+function biBot(e) { e.root.updateMatrixWorld(true); e.root.traverseVisible(biAddMesh); }
+function biEnd() { for (let i = 0; i < BI.list.length; i++) { const b = BI.list[i], im = b.im; im.count = b.n; im.visible = b.n > 0; if (b.n) im.instanceMatrix.needsUpdate = true; } }
+MX.BI = BI;
+MX.entRect = (x0, z0, x1, z1, out) => gridRect(GRID.E, M.ents, x0, z0, x1, z1, out);          // combatientes cercanos a un rectángulo (rejilla espacial); sin rejilla, todos
 function initBot(e) {
-  const T = TM[e.team], root = new THREE.Group(); scene.add(root); e.root = root;
+  const T = TM[e.team], root = new THREE.Group(); if (!BI.on) scene.add(root); e.root = root;
   const mkm = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(x, y, z); m.castShadow = true; root.add(m); return m; };
   const pair = f => [f(), f()];
   e.R = { pelvis: mkm(geoBox, T.body, .32, .18, .2), torso: mkm(geoBox, T.body, .42, .5, .25), head: mkm(geoBall, T.limb, .13, .13, .13), visor: mkm(geoBox, T.acc, .17, .05, .1),
     thigh: pair(() => mkm(geoCyl, T.limb, .07, 1, .07)), shin: pair(() => mkm(geoCyl, T.limb, .06, 1, .06)), knee: pair(() => mkm(geoBall, T.limb, .07, .07, .07)), foot: pair(() => mkm(geoBox, T.acc, .12, .07, .27)),
     upper: pair(() => mkm(geoCyl, T.limb, .055, 1, .055)), fore: pair(() => mkm(geoCyl, T.limb, .05, 1, .05)), hand: pair(() => mkm(geoBall, T.acc, .06, .06, .06)), shoulder: pair(() => mkm(geoBall, T.body, .08, .08, .08)) };
   e.skin = (e.id.charCodeAt(1) + e.team * 2) % 4; dress(e.R, e.team, { skin: e.skin });
+  if (BI.on) root.updateMatrixWorld(true);
   e.bar = mkBar(60, 4); e.bar.el.style.display = 'none'; e.ring = new THREE.Mesh(RING_G, RING[e.team]); e.ring.rotation.x = -Math.PI / 2; e.ring.visible = false; scene.add(e.ring);
   e.flash = new THREE.Mesh(flashMesh.geometry, flashMesh.material); e.flash.visible = false; scene.add(e.flash);
   Object.assign(e, { gun: null, w: WP[0], wi: 0, ammo: 0, reloadT: -1, rp: 0, fireCd: 0, pause: 0, burst: 0, spread: 0, kick: 0, flashT: 0, gCount: 3, sCount: 2, gReg: 0, sReg: 0, gCd: rr(5, 12), sCd: 8, wantThrow: null, throwT: 0,
@@ -288,20 +467,21 @@ function setWeapon(e, i) {
 const _pel = new V3(), _top = new V3(), _sh = new V3(), _yA = new V3(), _fa = new V3(), _sa = new V3(), _fb = new V3(), _sb = new V3(), _pol = new V3(), _tg = new V3(), _gd = new V3(), _r1 = new V3(), _r2 = new V3(), _r3 = new V3();
 const _hip = [new V3(), new V3()], _shd = [new V3(), new V3()], _ft = [new V3(), new V3()];
 function poseBot(e, dt) {
-  const R = e.R, a = e.yaw, b = e.body, sp = Math.hypot(e.v.x, e.v.z), c = e.crouch, sn = clamp(sp / 8, 0, 1);
+  const R = e.R, a = e.yaw, b = e.body, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z)), c = e.crouch, sn = clamp(sp / 8, 0, 1);
   _fa.set(Math.sin(a), 0, Math.cos(a)); _sa.set(Math.cos(a), 0, -Math.sin(a)); _fb.set(Math.sin(b), 0, Math.cos(b)); _sb.set(Math.cos(b), 0, -Math.sin(b));
-  const Ll = .54, reach = Ll * 2 * .985, hw = .12 + .05 * c, beta = .5 + .05 * c, Lst = clamp(.5 + .09 * sp, .5, 1.15) * (1 - .35 * c), Dc = Lst / beta, moving = sp > .45;
+  e.run = damp(e.run, sp > 4.4 && !e.firing && e.st !== 'fight' && c < .3 ? clamp((sp - 4.4) / 2.6, 0, 1) : 0, 8, dt);   // carrera: 0 al paso, 1 a toda velocidad (sin disparar ni combatir)
+  const rn = e.run, Ll = .54, reach = Ll * 2 * .985, hw = .12 + .05 * c, beta = .5 + .05 * c, Lst = clamp(.5 + .09 * sp, .5, 1.15) * (1 + .1 * rn) * (1 - .35 * c), Dc = Lst / beta, moving = sp > .45;
   if (moving) { e.phase = (e.phase + dt * sp / Dc) % 1; _gd.set(e.v.x / sp, 0, e.v.z / sp); e.gd.lerp(_gd, 1 - Math.exp(-12 * dt)).normalize(); }
   e.walk = damp(e.walk, moving ? 1 : 0, 10, dt);
   const half = Math.floor(e.phase * 2); if (half !== e.half) { e.half = half; if (moving && sp > 1.2) playAt('STEP_walk', e.p.x, e.p.z, { vol: .42 * clamp(sp / 6, .5, 1) * (1 - .4 * c), gap: 70, rate: .93 + sn * .12 }); }
-  const bob = moving ? clamp(.01 + .006 * sp, 0, .05) * (.5 - .5 * Math.cos(4 * Math.PI * (e.phase - beta * .5))) : 0, x = e.p.x, z = e.p.z;
-  let py = 1.1 - sn * .2 - c * .38 + bob;
+  const bob = moving ? clamp(.01 + .006 * sp, 0, .05) * (1 + .7 * rn) * (.5 - .5 * Math.cos(4 * Math.PI * (e.phase - beta * .5))) : 0, x = e.p.x, z = e.p.z;
+  let py = 1.1 - sn * .2 - c * .38 - rn * .05 + bob;
   for (let i = 0; i < 2; i++) {
     const sg = i === 0 ? 1 : -1; _hip[i].set(x, 0, z).addScaledVector(_sb, sg * hw);
     const ph = (e.phase + i * .5) % 1; let off, lift;
-    if (ph < beta) { off = Lst * (.5 - ph / beta); lift = 0; } else { const u = (ph - beta) / (1 - beta); off = Lst * (-.5 + smooth(u)); lift = Math.sin(Math.PI * u) * (.08 + Math.min(sp, 9) * .022); }
+    if (ph < beta) { off = Lst * (.5 - ph / beta); lift = 0; } else { const u = (ph - beta) / (1 - beta); off = Lst * (-.5 + smooth(u)); lift = Math.sin(Math.PI * u) * (.08 + Math.min(sp, 9) * .022) * (1 + .5 * rn); }
     off *= e.walk; lift *= e.walk; _ft[i].copy(_hip[i]).addScaledVector(e.gd, off); _ft[i].y = lift;
-    e.fpitch[i] = ph < beta ? 0 : .35 * Math.sin(2 * Math.PI * ((ph - beta) / (1 - beta))) * e.walk;
+    e.fpitch[i] = ph < beta ? 0 : .35 * (1 + .5 * rn) * Math.sin(2 * Math.PI * ((ph - beta) / (1 - beta))) * e.walk;
     const dxz = Math.hypot(_ft[i].x - _hip[i].x, _ft[i].z - _hip[i].z); py = Math.min(py, lift + .09 + Math.sqrt(Math.max(reach * reach - dxz * dxz, 0)));
   }
   e.py = damp(e.py, py, py < e.py ? 30 : 16, dt); _pel.set(x, e.py, z);
@@ -312,13 +492,12 @@ function poseBot(e, dt) {
     R.foot[i].position.copy(IKO.end).addScaledVector(_fb, .06).y -= .05; R.foot[i].rotation.order = 'YXZ'; R.foot[i].rotation.set(e.fpitch[i], b, 0);
   }
   R.pelvis.position.copy(_pel); R.pelvis.rotation.order = 'YXZ'; R.pelvis.rotation.y = b;
-  _top.copy(_pel); _top.y += .1; _sh.copy(_top); _sh.y += .5 - c * .06; _sh.x += clamp(e.v.x * .015, -.12, .12); _sh.z += clamp(e.v.z * .015, -.12, .12); _sh.addScaledVector(_fa, -e.kick * .05 + c * .12);
+  _top.copy(_pel); _top.y += .1; _sh.copy(_top); _sh.y += .5 - c * .06; _sh.x += clamp(e.v.x * .015, -.12, .12); _sh.z += clamp(e.v.z * .015, -.12, .12); _sh.addScaledVector(_fa, -e.kick * .05 + c * .12); if (sp > .5) _sh.addScaledVector(e.gd, rn * .17).y -= rn * .04;   // al correr el torso se echa hacia delante
   _yA.copy(_sh).sub(_top).normalize(); R.torso.position.copy(_top).add(_sh).multiplyScalar(.5); orient(R.torso, _sa, _yA);
   R.head.position.copy(_sh).addScaledVector(_yA, .27); R.visor.position.copy(R.head.position).addScaledVector(_fa, .1); R.visor.rotation.y = a;
   const w = e.w, env = e.reloadT < 0 ? 0 : e.reloadT < .25 ? smooth(e.reloadT / .25) : e.reloadT < 1.3 ? 1 : 1 - smooth((e.reloadT - 1.3) / .25);
-  e.run = damp(e.run, sp > 5 && !e.firing && e.st !== 'fight' ? 1 : 0, 8, dt);
   e.gun.position.copy(_sh).addScaledVector(_fa, .44 - e.kick * .05 - e.run * .08).addScaledVector(_sa, -.13 + env * .04); e.gun.position.y -= .14 + e.run * .1;
-  e.gun.rotation.set(-e.kick * .12 - env * .55 + e.run * .45, a, env * .5); e.gun.updateMatrixWorld(true);
+  e.gun.rotation.set(-e.kick * .12 - env * .55 + e.run * .45, a, env * .5); if (e.work || e.toolG) MX.toolBot(e); e.gun.updateMatrixWorld(true);
   e.gun.localToWorld(_r1.set(w.rear[0], w.rear[1], w.rear[2])); e.gun.localToWorld(_r2.set(w.fore[0], w.fore[1], w.fore[2])); e.gun.localToWorld(_r3.set(w.well[0], w.well[1], w.well[2])); _r2.lerp(_r3, env);
   for (let i = 0; i < 2; i++) {
     const sg = i === 0 ? 1 : -1; _shd[i].copy(_sh).addScaledVector(_sa, .22 * sg).addScaledVector(_yA, -.05);
@@ -326,10 +505,18 @@ function poseBot(e, dt) {
     setLimb(R.upper[i], _shd[i], IKO.mid); setLimb(R.fore[i], IKO.mid, IKO.end); R.hand[i].position.copy(IKO.end); R.shoulder[i].position.copy(_shd[i]);
   }
 }
+MX.perfHook = w => {                                                                  // medición (src/rendimiento.js): coste de las partes locales de este archivo
+  sightUpdate = w(sightUpdate, 'sightUpdate'); refreshNav = w(refreshNav, 'refreshNav'); armoryTick = w(armoryTick, 'armoryTick'); botTick = w(botTick, 'botTick'); respawn = w(respawn, 'respawn'); kill = w(kill, 'kill');
+  poseBot = w(poseBot, 'poseBot'); findPath = w(findPath, 'findPath'); perceive = w(perceive, 'perceive');
+  const rs = respawn, kl = kill; respawn = function () { PERF.tag('reaparece'); return rs.apply(this, arguments); }; kill = function () { PERF.tag('baja'); return kl.apply(this, arguments); };
+};
+MX.poseBot = poseBot;
+MX.entRectN = (x0, z0, x1, z1, out) => gridRectN(GRID.E, M.ents, x0, z0, x1, z1, out); MX.gridArr = () => GRID.arr;   // combatientes junto a un tramo (balas): cuenta + MX.gridArr()
+MX.shootBot = e => shoot(e); MX.setWeapon = (e, i) => setWeapon(e, i); MX.WI = WI; MX.tryEquip = tryEquip; MX.P = P;
 function bake(e, dx, dz) {                                                           // al morir, el cuerpo cae como un bloque alrededor de los pies
   const r = e.root, px = e.p.x, pz = e.p.z; r.position.set(px, 0, pz);
   for (const ch of r.children) { ch.position.x -= px; ch.position.z -= pz; }
-  const l = Math.hypot(dx, dz) || 1; e.fallAx.set(dz / l, 0, -dx / l); e.deadT = 0;
+  const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; e.fallAx.set(dz / l, 0, -dx / l); e.deadT = 0;
 }
 function unbake(e) { e.root.position.set(0, 0, 0); e.root.quaternion.identity(); }
 /* ---- abatido y reanimación (solo aspecto: sin reglas de juego todavía; lo activan MX.setDowned / MX.reviveFx) ----
@@ -368,7 +555,7 @@ function dwnFxTick(e) {
   f.cr.position.y = 1.45 + .08 * Math.sin(M.t * 3);
 }
 function dwnTick(e, dt) {
-  e.dwT += dt; const k = smooth(e.dwT / .5); e.root.quaternion.setFromAxisAngle(e.fallAx, k * 1.3);
+  if (!(e.rescuer && e.revP > 0)) e.dwT += dt; const k = smooth(e.dwT / .5); e.root.quaternion.setFromAxisAngle(e.fallAx, k * 1.3);
   dwnFxTick(e);
   if (MX.campaign && e.dwT >= DWN_T && !M.over) { endRescueOn(e); kill(e, e.lastAttT > -90 && M.t - e.lastAttT < 40 ? e.lastAtt : null, 0, 1); }   // se desangra
 }
@@ -384,58 +571,119 @@ function sightUpdate() {
 }
 MX.SIGHT = SIGHT;
 const inSight = (e, dx, dz) => Math.abs(dx) < SIGHT.hw && Math.abs(dz) < SIGHT.hd;
+/* rejilla espacial (celdas de 8 m) de combatientes y zombis, rehecha una vez por fotograma: percepción, separación y rescates miran sólo lo cercano en vez de recorrer a todos
+   (con 50 por facción + ~800 zombis eran O(n²) por fotograma). ?nogrid la desactiva (recorrido completo, como antes). */
+const GRID = { E: new Map(), Z: new Map(), off: /[?&]nogrid\b/.test(location.search), any: false }, _gE = [], _gZ = [], _gS = [];
+const gcell = (ix, iz) => ((ix + 256) << 10) | (iz + 256);
+/* rejillas con arrays REUTILIZADOS y contador a.n (poner length = 0 libera el almacén y se vuelve a reservar en cada llamada: decenas de KB de basura por fotograma) */
+function gridFill(map, list, ents) { for (const a of map.values()) a.n = 0; if (ents) GRID.any = false;
+  for (let i = 0; i < list.length; i++) { const o = list[i]; if (o.dead || (!ents && o.near === false)) continue; if (ents && o.dwn) GRID.any = true; const k = gcell(Math.floor(o.p.x / 8), Math.floor(o.p.z / 8)); let a = map.get(k); if (!a) { a = []; a.n = 0; map.set(k, a); } a[a.n++] = o; } }
+function gridRectN(map, list, x0, z0, x1, z1, out) {                                  // → nº de elementos; se leen en GRID.arr[0..n) (sin truncar el array de salida)
+  if (GRID.off) { GRID.arr = list; return list.length; }
+  let n = 0; const ix1 = Math.floor(x1 / 8), iz1 = Math.floor(z1 / 8);
+  for (let ix = Math.floor(x0 / 8); ix <= ix1; ix++) for (let iz = Math.floor(z0 / 8); iz <= iz1; iz++) { const a = map.get(gcell(ix, iz)); if (a) for (let i = 0, na = a.n; i < na; i++) out[n++] = a[i]; }
+  GRID.arr = out; return n;
+}
+function gridRect(map, list, x0, z0, x1, z1, out) {                                   // versión con array exacto (uso externo, poco frecuente)
+  if (GRID.off) return list; const n = gridRectN(map, list, x0, z0, x1, z1, out); out.length = n; return out;
+}
 function hiddenBehind(o, vx, vz) {                                                  // agachado tras un parapeto (1,2 m), visto desde el otro lado: oculto
   const c = o.isPlayer ? P.cover : o.cover, cr = o.isPlayer ? P.crouch : o.crouch; if (!c || !isParapet(c) || cr < .5) return false;
   return c.hx > c.hz ? Math.sign(vz - c.z) !== Math.sign(o.p.z - c.z) : Math.sign(vx - c.x) !== Math.sign(o.p.x - c.x);
 }
 MX.hiddenBehind = (o, x, z) => hiddenBehind(o, x, z);
+/* CONCIENCIA DE LA SITUACIÓN (campaña). Cada bot guarda UNA amenaza conocida e.aw = { x, z, kind, until }: de dónde cree que viene el peligro (contacto perdido, impacto, sonido, aviso de su escuadra, o alguien que le apunta).
+   · Mira hacia ella (y no a «su sector» al azar) mientras dura, con un barrido corto; si se mueve, lo hace con pasos cautos.
+   · Oye disparos de otras facciones (alcance según el arma: subfusil 40 m, fusil 55, ametralladora 70, precisión 85) con una incertidumbre en la dirección del 12 % de la distancia, sin dispararles a ciegas.
+   · Nota que un enemigo lo apunta (el jugador, a < 45 m, línea libre y apuntando a menos de ~6°): tras ~0,35 s reacciona: se agacha, se gira hacia él y busca cobertura.
+   · Si se ve rodeado (2+ enemigos a la vista a < 30 m) no sale de la cobertura antes de tiempo, y con poca vida y 3+ enemigos se repliega. */
+function noteThreat(e, x, z, kind, dur, delay) {
+  if (e.dead || e.dwn || e.isPlayer) return; const aw = e.aw, pr = { sound: 1, radio: 2, contact: 3, hit: 4, aimed: 5 };
+  if (aw && M.t < aw.until && pr[aw.kind] > pr[kind] && M.t - aw.t < 2.5) return;                 // no pisa una amenaza más fiable reciente
+  e.aw = { x, z, kind, t: M.t, from: M.t + (delay || 0), until: M.t + (delay || 0) + dur };
+}
+function heardShot(shooter) {
+  const w = shooter.w, R = w.sid === 'F2' ? 60 : w.sid === 'H1' ? 48 : w.kind === 'shot' ? 32 : w.sid === 'S1' || w.sid === 'S2' ? 28 : w.launch ? 50 : 38, x = shooter.p.x, z = shooter.p.z;
+  for (let i = 0, nEL = gridRectN(GRID.E, M.ents, x - R, z - R, x + R, z + R, _gE), EL = GRID.arr; i < nEL; i++) { const o = EL[i]; if (o.dead || o.dwn || o.isPlayer || o.team === shooter.team || o.vis) continue;
+    const d = Math.sqrt((o.p.x - x) * (o.p.x - x) + (o.p.z - z) * (o.p.z - z)); if (d > R || d < 3) continue; if (d > R * .65 && !segClear(o.p.x, o.p.z, x, z, null, null, true)) continue; const u = d * .18; /* tras muros se oye menos: a partir del 65 % del alcance, sin línea libre no llega */ noteThreat(o, x + rr(-u, u), z + rr(-u, u), 'sound', 4 + rnd() * 2); }
+}
+function gazeBearing(e) {                                                            // hacia dónde mira un bot que no combate: la amenaza conocida, el contacto de su escuadra o nada (null)
+  const aw = e.aw; if (aw && M.t >= (aw.from || 0) && M.t < aw.until) { const d = Math.sqrt((aw.x - e.p.x) * (aw.x - e.p.x) + (aw.z - e.p.z) * (aw.z - e.p.z)); if (d > 2) return Math.atan2(aw.x - e.p.x, aw.z - e.p.z); }
+  const c = e.sqd && e.sqd.contact; if (c && M.t - c.t < 8) { const d = Math.sqrt((c.x - e.p.x) * (c.x - e.p.x) + (c.z - e.p.z) * (c.z - e.p.z)); if (d > 2 && d < 70) return Math.atan2(c.x - e.p.x, c.z - e.p.z); }
+  return null;
+}
+function aimedAtCheck(e) {                                                           // ¿me apunta el jugador? (solo el jugador: es quien lo nota un humano; coste mínimo)
+  const pl = M.ents[0]; if (!pl || pl.dead || pl.dwn || pl.team === e.team) { e.aimT = 0; return; }
+  const dx = e.p.x - P.pos.x, dz = e.p.z - P.pos.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 2 || !inSight(e, -dx, -dz) || smokeBlock(e.p.x, e.p.z, P.pos.x, P.pos.z) || hiddenBehind(pl, e.p.x, e.p.z)) { e.aimT = 0; return; }   // solo si el bot PUEDE VERTE: mismo campo de visión que tú (no más)
+  const err = Math.abs(angDiff(P.aim, Math.atan2(dx, dz)));
+  if (err < Math.max(.06, Math.atan(.9 / d)) && (P.ads > .4 || W.reload < 0) && segClear(P.pos.x, P.pos.z, e.p.x, e.p.z, null, null, true)) {
+    e.aimT = (e.aimT || 0) + .13; if (e.aimT > .35 && M.t - (e.aimedAt || -9) > 4) { e.aimedAt = M.t; noteThreat(e, P.pos.x, P.pos.z, 'aimed', 5); e.crouchUntil = M.t + 1.6; e.strafeDir = rnd() < .5 ? 1 : -1; if (!e.cover && e.st !== 'cover') { const cp = coverPoint(e, P.pos.x, P.pos.z); if (cp && Math.sqrt((cp.x - e.p.x) * (cp.x - e.p.x) + (cp.z - e.p.z) * (cp.z - e.p.z)) < 8) { e.st = 'cover'; e.coverStart = M.t - 3; e.coverPt = cp; setGoal(e, cp.x, cp.z); } } }
+  } else e.aimT = Math.max(0, (e.aimT || 0) - .2);
+}
 function perceive(e) {
-  let best = null, bs = 1e9;
-  if (MX.zom) for (const o of MX.zom.list) {                                         // los zombis también son amenaza para los bots
+  let best = null, bs = 1e9; e.foesNear = 0;
+  if (MX.zom) for (let i_z = 0, nZL = gridRectN(GRID.Z, MX.zom.list, e.p.x - SIGHT.hw - 1, e.p.z - SIGHT.hd - 1, e.p.x + SIGHT.hw + 1, e.p.z + SIGHT.hd + 1, _gZ), ZL = GRID.arr; i_z < nZL; i_z++) { const o = ZL[i_z];   // los zombis también son amenaza para los bots
     if (o.dead) continue;
-    const dx = o.p.x - e.p.x, dz = o.p.z - e.p.z, d = Math.hypot(dx, dz); if (!inSight(e, dx, dz)) continue;
+    const dx = o.p.x - e.p.x, dz = o.p.z - e.p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (!inSight(e, dx, dz)) continue;
+    if (MX.campaign && d > 14 && o.st !== 'chase' && o.st !== 'attack') continue;                        // v4 (F12): no se gasta munición en infectados lejanos que no persiguen
     if (!segClear(e.p.x, e.p.z, o.p.x, o.p.z, null, null, true) || smokeBlock(e.p.x, e.p.z, o.p.x, o.p.z)) continue;
     if (d + 2 < bs) { bs = d + 2; best = o; }
   }
-  for (const o of M.ents) {
+  for (let i_o = 0, nEL = gridRectN(GRID.E, M.ents, e.p.x - SIGHT.hw - 1, e.p.z - SIGHT.hd - 1, e.p.x + SIGHT.hw + 1, e.p.z + SIGHT.hd + 1, _gE), EL = GRID.arr; i_o < nEL; i_o++) { const o = EL[i_o];
     if (o.dead || o.team === e.team || o.inv > 0) continue;
-    const dx = o.p.x - e.p.x, dz = o.p.z - e.p.z, d = Math.hypot(dx, dz); if (!inSight(e, dx, dz)) continue;
+    const dx = o.p.x - e.p.x, dz = o.p.z - e.p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (!inSight(e, dx, dz)) continue;
     if (!segClear(e.p.x, e.p.z, o.p.x, o.p.z, null, null, true) || smokeBlock(e.p.x, e.p.z, o.p.x, o.p.z) || hiddenBehind(o, e.p.x, e.p.z)) continue;
-    const sc = d - (o === e.lastAtt && M.t - e.lastAttT < 3 ? 6 : 0); if (sc < bs) { bs = sc; best = o; }
+    if (d < 30 && !o.dwn) e.foesNear++;
+    const sc = d + (o.dwn ? 14 : 0) - (o === e.lastAtt && M.t - e.lastAttT < 3 ? 6 : 0); if (sc < bs) { bs = sc; best = o; }                // un enemigo abatido sigue siendo objetivo (se remata), pero después de los que están en pie
   }
   return best;
 }
 /* explosivos a punto de estallar (con mecha o ardiendo): una sola pasada por fotograma para todos los bots, no una por bot */
 let _hxT = -1, _hxL = [];
-function hotExplosives() { if (_hxT === M.t) return _hxL; _hxT = M.t; _hxL = []; for (const p of props) if (!p.dead && p.explosive && (p.fuse >= 0 || p.burning)) _hxL.push(p); return _hxL; }
+let _exP = [], _exN = -1, _exT = -9;                                               // lista de explosivos (barriles…): se rehace si cambia el número de objetos o cada 0,5 s, no recorriendo los 11.000 cada fotograma
+function hotExplosives() {
+  if (_hxT === M.t) return _hxL; _hxT = M.t; _hxL = [];
+  if (props.length !== _exN || M.t - _exT > .5 || M.t < _exT) { _exN = props.length; _exT = M.t; _exP = props.filter(p => p.explosive); }
+  for (const p of _exP) if (!p.dead && (p.fuse >= 0 || p.burning)) _hxL.push(p); return _hxL;
+}
 function dangerVec(e) {
   let fx = 0, fz = 0, n = 0;
-  const add = (x, z, r) => { const dx = e.p.x - x, dz = e.p.z - z, d = Math.hypot(dx, dz); if (d < r) { const k = (1 - d / r) + .2; fx += dx / (d || 1) * k; fz += dz / (d || 1) * k; n++; } };
+  const add = (x, z, r) => { const dx = e.p.x - x, dz = e.p.z - z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (d < r) { const k = (1 - d / r) + .2; fx += dx / (d || 1) * k; fz += dz / (d || 1) * k; n++; } };
   for (const g of grens) if (g.on && g.type === 'frag' && g.fuse < 2.4) add(g.p.x, g.p.z, R_FRAG + 1.6);
   for (const p of hotExplosives()) add(p.x, p.z, 5.6);
   for (const f of FIRES) add(f.x, f.z, f.r + 1.3);
-  if (!n) return null; const l = Math.hypot(fx, fz) || 1; return { x: fx / l, z: fz / l };
+  if (!n) return null; const l = Math.sqrt((fx) * (fx) + (fz) * (fz)) || 1; return { x: fx / l, z: fz / l };
 }
 function coverPoint(e, tx, tz) {                                                    // punto junto a un objeto desde el que la amenaza no tiene línea de tiro
   let best = null, bs = 1e9; const list = [];
-  for (const b of boxesIn(e.p.x - 17, e.p.z - 17, e.p.x + 17, e.p.z + 17)) { const p = b.prop; if (p) { if (!p.dead && !p.explosive && p.box === b) list.push(p); } else if (b.wall) list.push(b); }   // sólo lo cercano (índice espacial)
+  for (let i_b = 0, A_b = boxesIn(e.p.x - 17, e.p.z - 17, e.p.x + 17, e.p.z + 17); i_b < A_b.length; i_b++) { const b = A_b[i_b]; const p = b.prop; if (p) { if (!p.dead && !p.explosive && p.box === b) list.push(p); } else if (b.wall) list.push(b); }   // sólo lo cercano (índice espacial)
   for (const c of list) {
-    if (Math.hypot(c.x - e.p.x, c.z - e.p.z) > 17) continue;
+    if (Math.sqrt((c.x - e.p.x) * (c.x - e.p.x) + (c.z - e.p.z) * (c.z - e.p.z)) > 17) continue;
     const pts = DIRS4.map(([sx, sz]) => [c.x + sx * (c.hx + .85), c.z + sz * (c.hz + .85)]);
     if (c.type && LOWEND[c.type]) { const g = c.g.rotation.y, ca = Math.cos(g), sa = -Math.sin(g), L = LOWEND[c.type]; for (const a of [L.c1 + .7, L.c0 - .5]) for (const s of [-1, 1]) { const w = Math.min(c.hx, c.hz) + .85; pts.push([c.x + ca * a - sa * s * w, c.z + sa * a + ca * s * w]); } }   // coche: junto al capó y al maletero (cobertura baja desde la que se dispara)
     for (const [px, pz] of pts) { if (!navAt(px, pz)) continue;
       if (segClear(tx, tz, px, pz, null, null, false)) continue;
-      const sc = Math.hypot(px - e.p.x, pz - e.p.z) + (Math.hypot(px - tx, pz - tz) < 4 ? 20 : 0) + rnd() * 2; if (sc < bs) { bs = sc; best = { x: px, z: pz }; }
+      const sc = Math.sqrt((px - e.p.x) * (px - e.p.x) + (pz - e.p.z) * (pz - e.p.z)) + (Math.sqrt((px - tx) * (px - tx) + (pz - tz) * (pz - tz)) < 4 ? 20 : 0) + rnd() * 2; if (sc < bs) { bs = sc; best = { x: px, z: pz }; }
     }
   }
   return best;
 }
 function retreatPoint(e, tx, tz) {
-  const dx = e.p.x - tx, dz = e.p.z - tz, l = Math.hypot(dx, dz) || 1;
+  const dx = e.p.x - tx, dz = e.p.z - tz, l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1;
   for (const k of [10, 7, 4]) { const x = e.p.x + dx / l * k, z = e.p.z + dz / l * k; if (navAt(x, z)) return { x, z }; }
   return null;
 }
-function setGoal(e, x, z) { e.goal = { x, z }; e.needPath = true; }
+/* Un destino nuevo no siempre necesita ruta nueva: si está lejos (> 40 m) y cae a menos de 12 m del final de la ruta que ya sigue, se conserva (la aproximación final es directa, ver steerPath).
+   Antes cada bot pedía ~3 rutas por segundo (290/s con 100 bots, el 18 % de más de 100 m): era el mayor coste de la IA. ?noruta2 vuelve al comportamiento anterior. */
+const RUTA2 = !/[?&]noruta2\b/.test(location.search), BOTLOD = !/[?&]nolodbot\b/.test(location.search);
+const goalTol = (e, x, z) => { const dx = x - e.p.x, dz = z - e.p.z; return dx * dx + dz * dz > 1600 ? 12 : 2.5; };      // tolerancia del destino: lejos (> 40 m) vale una ruta que acabe a menos de 12 m (la aproximación final es directa)
+function setGoal(e, x, z) {
+  if (RUTA2 && !e.stuckN) {
+    const rx = e.pj ? e.pjx : e.path ? e.pgx : undefined, rz = e.pj ? e.pjz : e.pgz, tol = goalTol(e, x, z);
+    if (rx !== undefined && (x - rx) * (x - rx) + (z - rz) * (z - rz) < tol * tol) { e.goal = { x, z }; return; }                // la ruta pedida o en curso sirve para el destino nuevo
+  }
+  e.goal = { x, z }; e.needPath = true;
+}
 /* ---- grupos de 5 (escuadras): 5 por facción (25 combatientes). El líder es el primer miembro vivo en pie; en la escuadra 0 de Azul lidera el jugador y los demás le siguen.
    Los seguidores van a su puesto de la formación junto al destino del líder, se reagrupan si se alejan y comparten avisos de enemigos. ---- */
 const SQ_OFF = [[0, 0], [-2.2, 2.2], [2.2, 2.2], [-3.6, -1.6], [3.6, -1.6]], SQ_MAX = 30;
@@ -445,21 +693,21 @@ function squadGoal(e, L) {                                                      
   return { x: base.x + o[0] * ca + o[1] * sa, z: base.z - o[0] * sa + o[1] * ca };
 }
 function sqApply(e, g) {                                                             // aplica el objetivo que da la escuadra (escuadras.js): punto, ritmo, si se queda y hacia dónde mira
-  e.sqSpeed = g.speed; e.sqHold = !!g.hold; e.sqFace = g.face; e.sqCrouch = !!g.crouch;
-  if (!e.goal || Math.hypot(e.goal.x - g.x, e.goal.z - g.z) > 2.5) { setGoal(e, g.x + rr(-.4, .4), g.z + rr(-.4, .4)); e.holdT = 0; }
+  e.sqSpeed = g.speed; e.sqCatch = !!g.catchUp; e.sqHold = !!g.hold; e.sqFace = g.face; e.sqCrouch = !!g.crouch;
+  if (!e.goal || Math.sqrt((e.goal.x - g.x) * (e.goal.x - g.x) + (e.goal.z - g.z) * (e.goal.z - g.z)) > 2.5) { setGoal(e, g.x + rr(-.4, .4), g.z + rr(-.4, .4)); e.holdT = 0; }
 }
 function squadSync(e) {                                                              // llamado desde think: mantiene al seguidor con su escuadra
   if (MX.SQ && e.sqd) { if (e.st === 'push') { const g = MX.SQ.goalFor(e); if (g) sqApply(e, g); } return; }
   const L = leaderOf(e); e.leader = L; if (!L || L === e || e.st !== 'push') return;
-  const g = squadGoal(e, L), far = Math.hypot(L.p.x - e.p.x, L.p.z - e.p.z) > SQ_MAX;
-  if (!e.goal || far || Math.hypot(e.goal.x - g.x, e.goal.z - g.z) > 5) setGoal(e, g.x + rr(-.6, .6), g.z + rr(-.6, .6));
+  const g = squadGoal(e, L), far = Math.sqrt((L.p.x - e.p.x) * (L.p.x - e.p.x) + (L.p.z - e.p.z) * (L.p.z - e.p.z)) > SQ_MAX;
+  if (!e.goal || far || Math.sqrt((e.goal.x - g.x) * (e.goal.x - g.x) + (e.goal.z - g.z) * (e.goal.z - g.z)) > 5) setGoal(e, g.x + rr(-.6, .6), g.z + rr(-.6, .6));
 }
 function squadAlert(e, seen) {                                                       // un miembro ve un enemigo: avisa a los de su escuadra que no lo ven
-  if (MX.SQ && e.sqd) { MX.SQ.contact(e, seen); return; }                             // campaña: la escuadra toma posiciones de apoyo (escuadras.js), no corre hacia el enemigo
+  if (MX.SQ && e.sqd) { MX.SQ.contact(e, seen); if (seen && seen.team >= 0 && seen.p) for (const o of e.sqd.members) if (o !== e && !o.dead && !o.dwn && !o.isPlayer && !o.vis && Math.sqrt((o.p.x - e.p.x) * (o.p.x - e.p.x) + (o.p.z - e.p.z) * (o.p.z - e.p.z)) < 60) noteThreat(o, seen.p.x, seen.p.z, 'radio', 5, .7); return; }                             // campaña: la escuadra toma posiciones de apoyo (escuadras.js), no corre hacia el enemigo
   if (M.t - (e.sqAlert || -9) < 1.5) return; e.sqAlert = M.t;
-  for (const o of M.ents) {
+  for (let i_o = 0; i_o < M.ents.length; i_o++) { const o = M.ents[i_o];
     if (o === e || o.dead || o.dwn || o.isPlayer || o.team !== e.team || o.sq !== e.sq || o.vis || o.st === 'cover' || M.t - o.alertT < 3) continue;
-    if (Math.hypot(o.p.x - e.p.x, o.p.z - e.p.z) > 25) continue;                          // alcance de la radio de escuadra
+    if (Math.sqrt((o.p.x - e.p.x) * (o.p.x - e.p.x) + (o.p.z - e.p.z) * (o.p.z - e.p.z)) > 25) continue;                          // alcance de la radio de escuadra
     o.alertT = M.t; o.ls.x = seen.p.x; o.ls.z = seen.p.z; o.st = 'search'; o.searchStart = M.t; setGoal(o, o.ls.x, o.ls.z);
   }
 }
@@ -473,44 +721,57 @@ function pickGoal(e) {
 }
 function steerPath(e) {
   if (!e.goal) return 'none';
-  if (e.needPath) {
-    if (M.budget <= 0) return 'wait';
-    M.budget--; e.needPath = false; e.pathT = M.t; e.path = findPath(e.p.x, e.p.z, e.goal.x, e.goal.z); e.pi = 0; if (!e.path) { e.goal = null; return 'none'; }
+  if (RUTA2) {                                                                       // destino cercano (< 26 m) con la línea libre en la malla de navegación: se va derecho, sin ruta
+    const gx0 = e.goal.x - e.p.x, gz0 = e.goal.z - e.p.z, d0 = Math.sqrt(gx0 * gx0 + gz0 * gz0);
+    if (d0 < 26 && !e.stuckN && lineFree(e.p, e.goal)) { e.path = null; e.needPath = false; if (d0 < .6) return 'arrived'; e.sdx = gx0 / d0; e.sdz = gz0 / d0; return 'ok'; }
+    if (!e.path && !e.pj) e.needPath = true;
+  }
+  if (e.needPath || e.pj) {                                                          // ruta por la cola con reparto de tiempo (MX.pathAsync): mientras llega, sigue la anterior si la tiene
+    if (!e.pj) {
+      const gx = e.goal.x, gz = e.goal.z;
+      if (MX.pathAsync(e.p.x, e.p.z, gx, gz, path => { e.pj = false; if (path !== undefined && !e.needPath && e.goal && (RUTA2 ? (e.goal.x - gx) * (e.goal.x - gx) + (e.goal.z - gz) * (e.goal.z - gz) < (goalTol(e, gx, gz) ** 2) : e.goal.x === gx && e.goal.z === gz)) { e.path = path; e.pi = 0; e.pathT = M.t; e.pgx = gx; e.pgz = gz; if (!path) e.goal = null; } },
+        () => !e.dead && e.goal && (RUTA2 ? (e.goal.x - gx) * (e.goal.x - gx) + (e.goal.z - gz) * (e.goal.z - gz) < 144 : e.goal.x === gx && e.goal.z === gz), !!e.stuckN)) { e.pj = true; e.pjx = gx; e.pjz = gz; e.needPath = false; e.pathT = M.t; } else return 'wait';
+    }
+    if (!e.path) return 'wait';
   }
   if (!e.path) return 'none';
   while (e.pi < e.path.length) {
-    const p = e.path[e.pi], d = Math.hypot(p.x - e.p.x, p.z - e.p.z);
+    const p = e.path[e.pi], d = Math.sqrt((p.x - e.p.x) * (p.x - e.p.x) + (p.z - e.p.z) * (p.z - e.p.z));
     if (d < (e.pi === e.path.length - 1 ? .6 : .5)) e.pi++; else { e.sdx = (p.x - e.p.x) / d; e.sdz = (p.z - e.p.z) / d; return 'ok'; }
   }
+  if (RUTA2 && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) > 2.5) { e.needPath = true; e.path = null; return 'wait'; }   // se acabó la ruta reutilizada pero el destino real está más allá
   return 'arrived';
 }
 function think(e) {
   const df = DIFFS[M.diff];
   let cv = null, bd = 9;                                                             // cobertura baja pegada (se dispara por encima, como el jugador)
-  for (const b of boxesIn(e.p.x - 1.5, e.p.z - 1.5, e.p.x + 1.5, e.p.z + 1.5)) { const p = b.prop; if (!p || p.box !== b || p.dead || !lowCoverAt(p, e.p.x, e.p.z)) continue; const dx = Math.max(Math.abs(e.p.x - p.x) - p.hx, 0), dz = Math.max(Math.abs(e.p.z - p.z) - p.hz, 0), d = Math.hypot(dx, dz); if (d < (p === e.cover ? 1 : .8) && d < bd) { bd = d; cv = p; } }
+  for (let i_b = 0, A_b = boxesIn(e.p.x - 1.5, e.p.z - 1.5, e.p.x + 1.5, e.p.z + 1.5); i_b < A_b.length; i_b++) { const b = A_b[i_b]; const p = b.prop; if (!p || p.box !== b || p.dead || !lowCoverAt(p, e.p.x, e.p.z)) continue; const dx = Math.max(Math.abs(e.p.x - p.x) - p.hx, 0), dz = Math.max(Math.abs(e.p.z - p.z) - p.hz, 0), d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (d < (p === e.cover ? 1 : .8) && d < bd) { bd = d; cv = p; } }
   e.cover = cv; e.flee = dangerVec(e);
   const seen = perceive(e);
+  if (MX.campaign) aimedAtCheck(e);
   if (MX.campaign) { e.syncT = (e.syncT || 0) - .13; if (e.syncT <= 0) { e.syncT = 1 + rnd() * .5; squadSync(e); } if (seen && seen.p && (!e.vis || e.tgt !== seen)) squadAlert(e, seen); }      // se avisa sólo cuando el bot VE al enemigo por primera vez (o a uno nuevo), no con seguimiento continuo
 
-  if (seen) { if (e.tgt !== seen) { e.tgt = seen; e.reactT = 0; e.leadK = rr(.6, 1.05);
+  if (seen) { if (e.tgt !== seen) { const chain = !!(e.tgt && e.tgt.team === -1 && seen.team === -1); e.tgt = seen; if (!chain) e.reactT = 0;      // de un infectado al siguiente sin volver a reaccionar
+     e.leadK = rr(.6, 1.05);
     /* reacción humana (campaña): tarda más si le pilla de lado o de espaldas y si está lejos; el que embosca gana, pero el emboscado tiene un instante para cubrirse */
-    if (MX.campaign) { const off = Math.abs(angDiff(e.yaw, Math.atan2(seen.p.x - e.p.x, seen.p.z - e.p.z))), dd = Math.hypot(seen.p.x - e.p.x, seen.p.z - e.p.z); e.reactNeed = Math.max(.25, df.react + rr(.08, .28) + (off > 1 ? .3 : off > .5 ? .12 : 0) + Math.min(.2, dd / 120) + (e.prof ? e.prof.reactAdd : 0)); } else e.reactNeed = df.react; } e.vis = true; e.seenT = M.t; e.ls.x = seen.p.x; e.ls.z = seen.p.z; } else e.vis = false;
-  if (e.vis) { const sx = e.p.x + Math.sin(e.yaw) * .6, sz = e.p.z + Math.cos(e.yaw) * .6; e.dT = Math.hypot(e.tgt.p.x - e.p.x, e.tgt.p.z - e.p.z); e.canShoot = segClear(sx, sz, e.tgt.p.x, e.tgt.p.z, e.cover, null, false) && !smokeBlock(sx, sz, e.tgt.p.x, e.tgt.p.z); } else e.canShoot = false;
+    if (MX.campaign) { const off = Math.abs(angDiff(e.yaw, Math.atan2(seen.p.x - e.p.x, seen.p.z - e.p.z))), dd = Math.sqrt((seen.p.x - e.p.x) * (seen.p.x - e.p.x) + (seen.p.z - e.p.z) * (seen.p.z - e.p.z)); e.reactNeed = (e.prof ? e.prof.reactAdd : 0) + df.react + rr(.08, .28) + (off > 1 ? .3 : off > .5 ? .12 : 0) + Math.min(.2, dd / 120); /* un infectado (o cualquiera) encima: reflejo, no cálculo */ if (seen.team === -1) e.reactNeed = Math.min(e.reactNeed, dd < 8 ? .1 : .25); else if (dd < 5) e.reactNeed = Math.min(e.reactNeed, .18); } else e.reactNeed = df.react; } e.vis = true; e.seenT = M.t; e.ls.x = seen.p.x; e.ls.z = seen.p.z; } else e.vis = false;
+  if (e.vis) { const sx = e.p.x + Math.sin(e.yaw) * .6, sz = e.p.z + Math.cos(e.yaw) * .6; e.dT = Math.sqrt((e.tgt.p.x - e.p.x) * (e.tgt.p.x - e.p.x) + (e.tgt.p.z - e.p.z) * (e.tgt.p.z - e.p.z)); e.canShoot = segClear(sx, sz, e.tgt.p.x, e.tgt.p.z, e.cover, null, false) && !smokeBlock(sx, sz, e.tgt.p.x, e.tgt.p.z); } else e.canShoot = false;
   const tac = MX.campaign && MX.SQ && e.sqd;                                         // campaña: táctica de escuadra (no se persigue ni se va a buscar al que dispara)
-  if (tac && !e.vis && e.hitSrc && M.t - e.lastAttT < .6) MX.SQ.contact(e, { p: e.hitSrc, team: -1 });
-  if (tac && e.vis && e.st !== 'cover' && !e.cover && e.ammo <= Math.max(1, e.w.max * .25) && e.reloadT < 0) { const cp = coverPoint(e, e.tgt.p.x, e.tgt.p.z); if (cp && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) < 10) { e.st = 'cover'; e.coverStart = M.t - 6; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }   // poca munición a la vista del enemigo: recarga a cubierto
-  if (tac && e.supp > .55 && e.st !== 'cover' && !e.cover && (e.vis || e.suppFrom)) { const th = e.vis ? e.tgt.p : e.suppFrom, cp = coverPoint(e, th.x, th.z); if (cp && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) < 9) { e.st = 'cover'; e.coverStart = M.t - 4; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }   // suprimido: a cubierto
+  if (tac && !e.vis && e.hitSrc && M.t - e.lastAttT < .6) { MX.SQ.contact(e, { p: e.hitSrc, team: -1 }); noteThreat(e, e.hitSrc.x, e.hitSrc.z, 'hit', 6); }
+  if (tac && e.vis && e.st !== 'cover' && !e.cover && e.ammo <= Math.max(1, e.w.max * .25) && e.reloadT < 0) { const cp = coverPoint(e, e.tgt.p.x, e.tgt.p.z); if (cp && Math.sqrt((cp.x - e.p.x) * (cp.x - e.p.x) + (cp.z - e.p.z) * (cp.z - e.p.z)) < 10) { e.st = 'cover'; e.coverStart = M.t - 6; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }   // poca munición a la vista del enemigo: recarga a cubierto
+  if (tac && e.supp > .55 && e.st !== 'cover' && !e.cover && (e.vis || e.suppFrom)) { const th = e.vis ? e.tgt.p : e.suppFrom, cp = coverPoint(e, th.x, th.z); if (cp && Math.sqrt((cp.x - e.p.x) * (cp.x - e.p.x) + (cp.z - e.p.z) * (cp.z - e.p.z)) < 9) { e.st = 'cover'; e.coverStart = M.t - 4; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }   // suprimido: a cubierto
   if (!tac && !e.vis && e.hitSrc && e.lastAtt && !e.lastAtt.dead && e.lastAtt.team !== e.team && M.t - e.lastAttT < .6 && e.st !== 'cover' && M.t - e.alertT > 4) {   // me han disparado y no veo a nadie: voy hacia el lugar de donde vino el disparo (dirección del impacto, no la posición real del atacante)
     e.alertT = M.t; e.ls.x = e.hitSrc.x; e.ls.z = e.hitSrc.z; e.st = 'search'; e.searchStart = M.t; setGoal(e, e.ls.x, e.ls.z);
   }
   const lowHp = e.hp < 36;
   if (e.st === 'cover') {
-    if (((e.hp > 72 && M.t - e.coverStart > 2) || M.t - e.coverStart > 9) && e.reloadT < 0 && e.ammo > e.w.max * .25) { e.st = e.vis ? 'fight' : 'push'; e.path = null; e.goal = null; }   // no sale de la cobertura hasta tener el cargador listo
-  } else if (lowHp && (e.vis || M.t - e.lastHurt < 3)) {
+    if (((e.hp > 72 && M.t - e.coverStart > 2) || M.t - e.coverStart > 9) && e.reloadT < 0 && e.ammo > e.w.max * .25 && !((e.foesNear || 0) >= 2 && M.t - e.coverStart < 12)) { e.st = e.vis ? 'fight' : 'push'; e.path = null; e.goal = null; }   // no sale de la cobertura hasta tener el cargador listo
+    else if (e.vis && e.dT < 7 && e.hp > 50 && M.t - e.coverStart > 3 && e.reloadT < 0 && e.ammo > e.w.max * .25) { e.st = 'fight'; e.path = null; e.goal = null; }   // con el enemigo encima no se esconde 9–12 s: sale a pelear (y reposiciona)
+  } else if ((lowHp || (MX.campaign && (e.foesNear || 0) >= 3 && e.hp < 65)) && (e.vis || M.t - e.lastHurt < 3)) {
     const th = e.vis ? e.tgt.p : (e.hitSrc || null);
     if (th) { const cp = coverPoint(e, th.x, th.z) || retreatPoint(e, th.x, th.z); if (cp) { e.st = 'cover'; e.coverStart = M.t; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }
   } else if (e.vis) { if (e.st !== 'fight') { e.st = 'fight'; e.path = null; e.goal = null; } }
-  else if (e.st === 'fight' && M.t - e.seenT > 1.0) { if (tac) { e.st = 'push'; e.goal = null; } else { e.st = 'search'; e.searchStart = M.t; setGoal(e, e.ls.x, e.ls.z); } }
+  else if (e.st === 'fight' && M.t - e.seenT > 1.0) { if (tac) { e.st = 'push'; e.goal = null; noteThreat(e, e.ls.x, e.ls.z, 'contact', 7); } else { e.st = 'search'; e.searchStart = M.t; setGoal(e, e.ls.x, e.ls.z); } }
   else if (e.st === 'search' && M.t - e.searchStart > 6) { e.st = 'push'; e.goal = null; }
   if (e.st === 'push' && !e.goal) pickGoal(e);
   /* dash táctico (todos los combatientes, como el jugador): apartarse de una granada o de algo que va a explotar, cruzar a la carrera hasta la cobertura
@@ -519,10 +780,11 @@ function think(e) {
   if (e.dashCD <= 0 && !(e.dashT > 0) && e.reloadT < 0) {
     let dir = null;
     if (e.flee) dir = e.flee;
-    else if (e.st === 'cover' && e.path && (e.vis || M.t - e.lastHurt < 1.5 || e.supp > .4) && e.coverPt && Math.hypot(e.coverPt.x - e.p.x, e.coverPt.z - e.p.z) > 3.5) dir = { x: e.sdx, z: e.sdz };
+    else if (e.st === 'cover' && e.path && (e.vis || M.t - e.lastHurt < 1.5 || e.supp > .4) && e.coverPt && Math.sqrt((e.coverPt.x - e.p.x) * (e.coverPt.x - e.p.x) + (e.coverPt.z - e.p.z) * (e.coverPt.z - e.p.z)) > 3.5) dir = { x: e.sdx, z: e.sdz };
     else if (MX.campaign && e.supp > .7 && !e.cover && e.st !== 'fight' && e.goal) dir = { x: e.sdx, z: e.sdz };
-    if (dir && (dir.x || dir.z)) { const l = Math.hypot(dir.x, dir.z) || 1, ux = dir.x / l, uz = dir.z / l;
-      if (navAt(e.p.x + ux * 1.5, e.p.z + uz * 1.5) && navAt(e.p.x + ux * 3, e.p.z + uz * 3)) { e.dashT = .18; e.dashX = ux; e.dashZ = uz; e.dashCD = rr(2.5, 4.5); e.dashN = (e.dashN || 0) + 1; playAt('DASH_start', e.p.x, e.p.z, { vol: .55, gap: 80 }); } }
+    else if (MX.campaign && e.sqCatch && e.st === 'push' && e.goal && !e.vis && e.supp < .4) dir = { x: e.sdx, z: e.sdz };                           // ponerse al día con el líder: dash por el camino libre
+    if (dir && (dir.x || dir.z)) { const l = Math.sqrt((dir.x) * (dir.x) + (dir.z) * (dir.z)) || 1, ux = dir.x / l, uz = dir.z / l;
+      if (navAt(e.p.x + ux * 1.5, e.p.z + uz * 1.5) && navAt(e.p.x + ux * 3, e.p.z + uz * 3)) { e.dashT = .18; e.dashX = ux; e.dashZ = uz; if (typeof DASHFX !== 'undefined' && !e.dead) DASHFX.start(e.p.x, e.p.z, ux, uz); e.dashCD = e.sqCatch && !e.flee ? rr(1, 1.4) : rr(2.5, 4.5); e.dashN = (e.dashN || 0) + 1; playAt('DASH_start', e.p.x, e.p.z, { vol: .55, gap: 80 }); } }
   }
   /* granadas: frag al rival a 5,6–8,6 m (cae a 7 m fijos); humo hacia la amenaza al retirarse */
   if (!e.wantThrow && e.reloadT < 0) {
@@ -544,12 +806,14 @@ function botLaunch(e, mx, mz, dx, dz) {                                         
   const Dh = Math.max(1, 15 - .8), t = Dh / 24; g.v.set(dx * 24, (.09 - g.p.y + 9 * t * t) / t, dz * 24); g.m.visible = true; g.m.material.color.setHex(0x3b4a2c);
 }
 function shoot(e) {
-  const w = e.w, dx = Math.sin(e.yaw), dz = Math.cos(e.yaw), y = e.crouch > .5 ? .86 : 1.12, mx = e.p.x + dx * .62, mz = e.p.z + dz * .62, sp = Math.hypot(e.v.x, e.v.z);
+  const w = e.w, dx = Math.sin(e.yaw), dz = Math.cos(e.yaw), y = e.crouch > .5 ? .86 : 1.12, mx = e.p.x + dx * .62, mz = e.p.z + dz * .62, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z));
   if (w.launch) botLaunch(e, mx, mz, dx, dz);
-  else for (let n = 0; n < w.pellets; n++) { const yw = e.yaw + (rnd() - .5) * (w.spr * .8 + (e.spread * .06 + Math.min(sp, 8) * .006) * (1 - e.crouch * .35)); spawnBullet(mx, y, mz, Math.sin(yw), Math.cos(yw), w, e); }
-  e.ammo--; e.spread = Math.min(1, e.spread + .14); e.kick = 1; e.flashT = .05; e.firing = true; e.fireCd = w.cd * (w.auto ? 1 : rr(1.1, 1.7));
+  else for (let n = 0; n < w.pellets; n++) { const yw = e.yaw + (rnd() - .5) * (w.spr * .8 * (w.kind === 'shot' ? .85 : 1) + (e.spread * .06 + Math.min(sp, 8) * .006) * (1 - e.crouch * .35)); spawnBullet(mx, y, mz, Math.sin(yw), Math.cos(yw), w, e); }
+  if (MX.campaign) heardShot(e);
+  e.ammo--; e.spread = Math.min(1, e.spread + .14); e.kick = 1; e.flashT = .05; e.firing = true; const zomT = !!(e.tgt && e.tgt.team === -1 && e.vis);                               // contra infectados cerca: fuego continuo (sin ráfagas ni pausas); contra otra facción, ráfagas y pausas tácticas
+  e.fireCd = w.cd * (w.auto ? 1 : (zomT ? rr(1, 1.2) : rr(1.1, 1.7)));
   if (e.burst <= 0) e.burst = w.auto ? Math.round(w.sid === 'H1' ? rr(6, 14) : rr(3, 8)) : 1;
-  if (--e.burst <= 0) e.pause = w.auto ? rr(.25, .7) : rr(0, .15);
+  if (--e.burst <= 0) e.pause = zomT ? (e.dT < 9 ? 0 : w.auto ? rr(.08, .2) : 0) : w.auto ? rr(.25, .7) : rr(0, .15);
   playAt(w.sid + '_shot', e.p.x, e.p.z, { gap: 20 });
 }
 function startReload(e) { e.reloadT = 0; e.rp = 0; e.burst = 0; }
@@ -564,17 +828,17 @@ function aimFire(e, dt) {
   if (e.vis && e.tgt && !e.tgt.dead) {
     const t = e.tgt, d = e.dT, tof = d / ((w.bal.v || 24) * .9), lx = t.p.x + t.v.x * tof * e.leadK, lz = t.p.z + t.v.z * tof * e.leadK;
     clean = Math.atan2(lx - e.p.x, lz - e.p.z);
-    e.errT -= dt; if (e.errT <= 0) { e.errT = rr(.2, .4); e.err = clamp(gauss() * df.err * Math.pow(Math.max(d, 3) / 10, .7) * (Math.hypot(e.v.x, e.v.z) > 1 ? 1.3 : 1) * (1 - e.crouch * .15) * (1 + 2.2 * (e.supp || 0) * (e.prof ? e.prof.suppK : 1)) * (e.prof ? e.prof.errK : 1) * (MX.campaign ? 1 + 1.1 * Math.max(0, 1 - (e.engT || 0) / 1.1) : 1), -.3, .3); }   // campaña: los primeros disparos de un encuentro fallan más (la puntería se asienta en ~1,1 s)   // suprimido: peor puntería
+    e.errT -= dt; if (e.errT <= 0) { e.errT = rr(.2, .4); e.err = clamp(gauss() * df.err * Math.pow(Math.max(d, 3) / 10, .7) * (Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z)) > 1 ? 1.3 : 1) * (1 - e.crouch * .15) * (1 + 2.2 * (e.supp || 0) * (e.prof ? e.prof.suppK : 1)) * (e.prof ? e.prof.errK : 1) * (MX.campaign ? 1 + 1.1 * Math.max(0, 1 - (e.engT || 0) / 1.1) : 1), -.3, .3); }   // campaña: los primeros disparos de un encuentro fallan más (la puntería se asienta en ~1,1 s)   // suprimido: peor puntería
     want = clean + e.err;
   } else if (MX.campaign && MX.SQ && e.sqd && e.reloadT < 0 && e.ammo > 0 && !w.launch) {                 // fuego de supresión: a la zona del contacto o a donde ordenó el jugador
     const sp = MX.SQ.supPoint(e);
-    if (sp) { const d = Math.hypot(sp.x - e.p.x, sp.z - e.p.z), ux = (sp.x - e.p.x) / (d || 1), uz = (sp.z - e.p.z) / (d || 1), aim = Math.atan2(sp.x - e.p.x, sp.z - e.p.z) + Math.sin(M.t * 1.7 + e.phase * 9) * .12;
+    if (sp) { const d = Math.sqrt((sp.x - e.p.x) * (sp.x - e.p.x) + (sp.z - e.p.z) * (sp.z - e.p.z)), ux = (sp.x - e.p.x) / (d || 1), uz = (sp.z - e.p.z) / (d || 1), aim = Math.atan2(sp.x - e.p.x, sp.z - e.p.z) + Math.sin(M.t * 1.7 + e.phase * 9) * .12;
       e.yaw += clamp(angDiff(e.yaw, aim), -df.turn * dt, df.turn * dt);
-      if (d > 4 && Math.abs(angDiff(e.yaw, aim)) < .25 && e.fireCd <= 0 && e.pause <= 0 && !(e.cover && isParapet(e.cover) && e.crouch > .5) && segClear(e.p.x, e.p.z, e.p.x + ux * Math.min(d - 2, 18), e.p.z + uz * Math.min(d - 2, 18), e.cover, null, true)) { shoot(e); e.pause = Math.max(e.pause, rr(.6, 1.6)); }
+      if (d > 4 && Math.abs(angDiff(e.yaw, aim)) < .25 && e.fireCd <= 0 && e.pause <= 0 && !(e.cover && isParapet(e.cover) && e.crouch > .5) && segClear(e.p.x, e.p.z, e.p.x + ux * Math.min(d - 2, 18), e.p.z + uz * Math.min(d - 2, 18), e.cover, null, true)) { shoot(e); e._supN = (e._supN || 0) + 1; e.pause = Math.max(e.pause, rr(.6, 1.6)); }
       return; }
   }
-  if (!(e.vis && e.tgt && !e.tgt.dead) && Math.hypot(e.v.x, e.v.z) > .8) {
-    e.glanceT -= dt; if (e.glanceT <= 0) { e.glanceT = rr(1.2, 3); e.glance = rr(-.9, .9); } want = Math.atan2(e.v.x, e.v.z) + e.glance * .6;
+  if (!(e.vis && e.tgt && !e.tgt.dead) && Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z)) > .8) {
+    e.glanceT -= dt; if (e.glanceT <= 0) { e.glanceT = rr(1.2, 3); e.glance = rr(-.9, .9); } const gb = MX.campaign ? gazeBearing(e) : null; want = gb !== null && Math.abs(angDiff(gb, Math.atan2(e.v.x, e.v.z))) < 2.2 ? gb : Math.atan2(e.v.x, e.v.z) + e.glance * .6;   // con una amenaza conocida mira hacia ella aunque camine
   }
   if (want !== null) e.yaw += clamp(angDiff(e.yaw, want), -df.turn * dt, df.turn * dt);
   if (clean === null || e.reloadT >= 0 || !e.canShoot) return;
@@ -596,7 +860,7 @@ function holdLife(e, dt) {
   if (!L.move && L.step <= 0 && e.goal) { L.step = rr(4, 10); const a = rnd() * 6.283, r = rr(.3, .8), x = e.goal.x + Math.sin(a) * r, z = e.goal.z + Math.cos(a) * r; if (navAt(x, z)) L.move = { x, z, spd: rr(.8, 1.3) }; }   // paso corto / cambio de peso
   const wall = e.sqd && !e.sqd.playerLead && e.sqd.mission && e.sqd.mission.type === 'defend';   // refugio: pegado al muro bajo
   if (!L.move && L.rel <= 0 && e.goal) { L.rel = rr(25, 45); const a = rnd() * 6.283, r = wall ? rr(.6, 1.1) : rr(1.2, 2.2), x = e.goal.x + Math.sin(a) * r, z = e.goal.z + Math.cos(a) * r; if (navAt(x, z) && segClear(e.p.x, e.p.z, x, z, null, null, true)) L.move = { x, z, spd: 1.8, back: rr(6, 12) }; }   // se recoloca junto a su puesto
-  if (L.move) { const ddx = L.move.x - e.p.x, ddz = L.move.z - e.p.z, d = Math.hypot(ddx, ddz);
+  if (L.move) { const ddx = L.move.x - e.p.x, ddz = L.move.z - e.p.z, d = Math.sqrt((ddx) * (ddx) + (ddz) * (ddz));
     if (d < .15) { const b = L.move.back; L.move = null; if (b) L.backT = b; }
     else { out.dx = ddx / d; out.dz = ddz / d; out.spd = L.move.spd; } }
   if (L.backT !== undefined) { L.backT -= dt; if (L.backT <= 0 && e.goal) { L.backT = undefined; L.move = { x: e.goal.x, z: e.goal.z, spd: 1.6 }; } }   // vuelve a su puesto al rato
@@ -612,49 +876,69 @@ function moveBot(e, dt) {
   else if (e.st === 'push') {
     const sqd = MX.campaign && MX.SQ && e.sqd;
     if (!e.goal && !e.holdT) pickGoal(e);
-    if (sqd && e.sqHold && e.goal && !(e.holdT > 0) && Math.hypot(e.goal.x - e.p.x, e.goal.z - e.p.z) < 1) { e.holdT = 1e9; e.path = null; }   // ya en su puesto (a < 1 m): se queda, aunque el punto exacto esté pegado al muro
+    if (sqd && e.sqHold && e.goal && !(e.holdT > 0) && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) < 1) { e.holdT = 1e9; e.path = null; }   // ya en su puesto (a < 1 m): se queda, aunque el punto exacto esté pegado al muro
     const r = steerPath(e);
     if (r === 'arrived') { if (sqd && e.sqHold) { e.holdT = 1e9; e.path = null; } else { e.holdT = rr(.6, 2.2); e.goal = null; e.path = null; } }   // en su puesto: se queda (la escuadra le cambia el objetivo cuando toca)
-    if (e.holdT > 0) { e.holdT -= dt; spd = 0; if (e.holdT <= 0) e.holdT = 0; if (sqd && e.sqHold) { if (e.sqCrouch || e.supp > .3) crT = 1; if (!e.vis && e.sqFace !== undefined) { const f = holdLife(e, dt); if (f.crT !== null) crT = f.crT; if (f.spd) { dx = f.dx; dz = f.dz; spd = f.spd; } e.yaw += clamp(angDiff(e.yaw, e.sqFace + (e.lookOff || 0)), -2.2 * dt, 2.2 * dt); } } }
-    else if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = sqd ? (e.sqSpeed || 5) : 6.4; }
+    if (e.holdT > 0) { e.holdT -= dt; spd = 0; if (e.holdT <= 0) e.holdT = 0; if (sqd && e.sqHold) { if (e.sqCrouch || e.supp > .3) crT = 1; if (!e.vis && e.sqFace !== undefined) { const f = holdLife(e, dt); if (f.crT !== null) crT = f.crT; if (f.spd) { dx = f.dx; dz = f.dz; spd = f.spd; } const gb = gazeBearing(e); e.yaw += clamp(angDiff(e.yaw, gb !== null ? gb + Math.sin(M.t * .9 + e.phase * 9) * .3 : e.sqFace + (e.lookOff || 0)), -(gb !== null ? 3.4 : 2.2) * dt, (gb !== null ? 3.4 : 2.2) * dt); } } }
+    else if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = sqd ? (e.sqSpeed || 5) : 6.4;
+      if (spd > 3.5 && !e.vis && !(e.supp > .15) && M.t - e.lastHurt > 4 && M.t - e.lastAttT > 4 && e.goal && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) > 20) spd = Math.min(8.2, spd * 1.4);   // tramo largo y sin peligro: carrera a la velocidad del jugador (8,2 m/s)
+    }
   } else if (e.st === 'fight' && t && !t.dead) {
     const d = e.dT || 10, ux = (t.p.x - e.p.x) / (d || 1), uz = (t.p.z - e.p.z) / (d || 1);
-    const tac = MX.campaign && MX.SQ && e.sqd, L = tac ? e.sqd.leader : null, leash = tac && L && L !== e && Math.hypot(L.p.x - e.p.x, L.p.z - e.p.z) > 18 && Math.hypot(L.p.x - t.p.x, L.p.z - t.p.z) > Math.hypot(e.p.x - t.p.x, e.p.z - t.p.z);
-    if (tac && (leash || e.supp > .45) && (!e.canShoot || d > e.ideal * 1.35)) { spd = 0; crT = 1; }                 // no se separa de su escuadra persiguiendo; suprimido, se queda agachado
+    const tac = MX.campaign && MX.SQ && e.sqd, L = tac ? e.sqd.leader : null, leash = tac && L && L !== e && Math.sqrt((L.p.x - e.p.x) * (L.p.x - e.p.x) + (L.p.z - e.p.z) * (L.p.z - e.p.z)) > 18 && Math.sqrt((L.p.x - t.p.x) * (L.p.x - t.p.x) + (L.p.z - t.p.z) * (L.p.z - t.p.z)) > Math.sqrt((e.p.x - t.p.x) * (e.p.x - t.p.x) + (e.p.z - t.p.z) * (e.p.z - t.p.z));
+    if (t.team === -1 && d < 3.4 && !e.rt && navAt(e.p.x - ux * 1.2, e.p.z - uz * 1.2)) { dx = -ux; dz = -uz; spd = 3.8; }                // infectado encima: retrocede disparando, no se lanza a por él
+    else if (tac && (leash || e.supp > .45) && (!e.canShoot || d > e.ideal * 1.35)) { spd = 0; crT = 1; }                 // no se separa de su escuadra persiguiendo; suprimido, se queda agachado
     else if (!e.canShoot || d > e.ideal * 1.35 || d > e.maxEng * .9) {
-      if (!e.goal || M.t - e.pathT > .7 || Math.hypot(e.goal.x - t.p.x, e.goal.z - t.p.z) > 3) setGoal(e, t.p.x, t.p.z);
+      if (!e.goal || M.t - e.pathT > .7 || Math.sqrt((e.goal.x - t.p.x) * (e.goal.x - t.p.x) + (e.goal.z - t.p.z) * (e.goal.z - t.p.z)) > 3) setGoal(e, t.p.x, t.p.z);
       const r = steerPath(e); if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = tac ? (e.canShoot ? 2.6 : 3.4) : e.canShoot ? 3.6 : 5.4; }
+      else if (!e.canShoot && d < e.ideal * 1.35) {                                      // sin línea de tiro y sin ruta (el enemigo está tras una cobertura): no se queda clavado, rodea de lado buscando un ángulo
+        e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = rr(1.2, 2.4); e.strafeDir = rnd() < .5 ? -1 : 1; }
+        let lx = uz * e.strafeDir, lz = -ux * e.strafeDir; if (!navAt(e.p.x + lx, e.p.z + lz)) { e.strafeDir *= -1; lx = -lx; lz = -lz; }
+        dx = lx; dz = lz; spd = tac ? 2.6 : 3.4; crT = 0;
+      }
     } else if (e.keepAway && d < e.ideal * .5) { dx = -ux; dz = -uz; spd = 3.6; }
     else {
       e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = rr(.8, 2.2); e.strafeDir = rnd() < .5 ? -1 : 1; }
       let lx = uz * e.strafeDir, lz = -ux * e.strafeDir; if (!navAt(e.p.x + lx, e.p.z + lz)) { e.strafeDir *= -1; lx = -lx; lz = -lz; }
-      dx = lx; dz = lz; spd = e.cover && (e.hp < 80 || tac) ? 0 : tac ? 1.8 : 3; if (e.cover && (e.hp < 80 || e.w.sid === 'F2' || tac)) crT = 1; if (tac && e.supp > .3) crT = 1;
+      dx = lx; dz = lz; const stay = e.cover && (e.hp < 80 || tac); spd = stay ? 0 : tac ? 1.8 : 3; if (e.cover && (e.hp < 80 || e.w.sid === 'F2' || tac)) crT = 1; if (tac && e.supp > .3) crT = 1;
+      /* NADIE SE QUEDA CLAVADO COMO UNA TORRETA: tras unos segundos quieto tras una cobertura con el enemigo a la vista, REPOSICIONA (sale de lado, rodeando, y vuelve a cubrirse en otro sitio); en cuerpo a cuerpo (< 5 m) el
+         plazo es de ~1,5 s (a 2 m un bot parado, agachado, disparando era un blanco fácil y una estatua). Los francotiradores (F2) y los heridos de gravedad (< 40) se quedan: su papel es aguantar. */
+      if (stay && e.w.sid !== 'F2' && e.hp >= 40) {
+        e.coverT = (e.coverT || 0) + dt; const close = d < 7; if (!e.peekAt) e.peekAt = rr(3, 5);
+        if (!(e.reposT > M.t) && e.coverT > (d < 5 ? 1.5 : close ? 2.5 : e.peekAt)) { e.reposT = M.t + (close ? rr(1.4, 2.4) : rr(1.8, 3)); e.coverT = 0; e.peekAt = rr(3, 5); e.strafeDir = rnd() < .5 ? -1 : 1; }
+      } else if (!stay) e.coverT = 0;
+      if (e.reposT > M.t) {                                                              // reposicionando: de pie, lateral y ajustando la distancia (acerca si está lejos del ideal, aleja si está encima)
+        const adj = d > e.ideal * 1.0 ? .45 : d < e.ideal * .35 ? -.6 : 0, ax2 = lx + ux * adj, az2 = lz + uz * adj, ll = Math.sqrt(ax2 * ax2 + az2 * az2) || 1; dx = ax2 / ll; dz = az2 / ll;
+        if (navAt(e.p.x + dx * 1.2, e.p.z + dz * 1.2)) { spd = tac ? 3.4 : 4; crT = 0; } else { e.strafeDir *= -1; e.reposT = 0; }
+      }
     }
   } else if (e.st === 'search') {
     const r = steerPath(e); if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = 5.2; } else if (r === 'arrived' || r === 'none') { e.st = 'push'; e.goal = null; }
   } else if (e.st === 'cover') {
     const r = steerPath(e); if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = 6.8; } else { spd = 0; crT = 1; if (e.ammo < e.w.max * .6 && e.reloadT < 0) startReload(e); }
   }
+  if (MX.campaign && e.aw && M.t < e.aw.until && !e.vis && spd > 4.6 && !e.sqCatch && e.dashT <= 0 && e.st !== 'cover') spd = 4.6;     // amenaza conocida y sin verla: pasos cautos
+  if (e.crouchUntil && M.t < e.crouchUntil) crT = 1;
   if (MX.campaign && e.cover && isParapet(e.cover) && spd < .5) crT = e.reloadT >= 0 || e.hp < 40 ? 1 : 0;   // tras el muro: de pie disparando por encima; agachado sólo para recargar o con poca vida
-  if (e.nudge) { dx += -dz * e.nudge * .5; dz += dx * e.nudge * .5; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
+  if (e.nudge) { dx += -dz * e.nudge * .5; dz += dx * e.nudge * .5; const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; dx /= l; dz /= l; }
   e.crouchT = crT; e.crouch = damp(e.crouch, crT, 7, dt);
-  const sMax = spd * (1 - .5 * e.crouch) * (e.prof ? e.prof.spdK : 1), tx = dx * sMax, tz = dz * sMax, ax = tx - e.v.x, az = tz - e.v.z, l = Math.hypot(ax, az), step = 32 * dt;
-  if (e.dashT > 0) { e.dashT -= dt; e.v.x = e.dashX * 17; e.v.z = e.dashZ * 17; e.crouch = 0; }        // dash: 17 m/s durante 0,18 s (como el jugador)
+  const sMax = spd * (1 - .5 * e.crouch) * (e.prof ? e.prof.spdK : 1), tx = dx * sMax, tz = dz * sMax, ax = tx - e.v.x, az = tz - e.v.z, l = Math.sqrt((ax) * (ax) + (az) * (az)), step = 32 * dt;
+  if (e.dashT > 0) { e.dashT -= dt; if (typeof DASHFX !== 'undefined') DASHFX.trail(e, e.p.x, e.p.z, e.dashX, e.dashZ); e.v.x = e.dashX * 17; e.v.z = e.dashZ * 17; e.crouch = 0; }        // dash: 17 m/s durante 0,18 s (como el jugador)
   else if (l <= step) { e.v.x = tx; e.v.z = tz; } else { e.v.x += ax / l * step; e.v.z += az / l * step; }
   e.p.x += e.v.x * dt; e.p.z += e.v.z * dt; collide(e.p, .38, 2.6);
   const SEP = MX.campaign ? 1.7 : .85;                                               // espacio personal: en campaña nadie se pega a un compañero (no ir en piña)
-  for (const o of M.ents) {                                                          // separación blanda entre personajes
-    if (o === e || o.dead) continue; const ox = e.p.x - o.p.x, oz = e.p.z - o.p.z, od = Math.hypot(ox, oz);
+  for (let i_o = 0, nSL = gridRectN(GRID.E, M.ents, e.p.x - 1.9, e.p.z - 1.9, e.p.x + 1.9, e.p.z + 1.9, _gS), SL = GRID.arr; i_o < nSL; i_o++) { const o = SL[i_o];                                                          // separación blanda entre personajes
+    if (o === e || o.dead) continue; const ox = e.p.x - o.p.x, oz = e.p.z - o.p.z, od = Math.sqrt((ox) * (ox) + (oz) * (oz));
     if (od < .85 && od > 1e-3) { const k = (.85 - od) * .5; e.p.x += ox / od * k; e.p.z += oz / od * k; }
     else if (od < SEP && od > 1e-3 && o.team === e.team && !e.rt) { const k = (SEP - od) * 1.2 * dt; if (navAt(e.p.x + ox / od * .5, e.p.z + oz / od * .5)) { e.p.x += ox / od * k; e.p.z += oz / od * k; } }
   }
   e.stuckT += dt;                                                                    // atasco: si debía moverse y apenas avanza, replantea la ruta
   if (e.stuckT > 1) {
-    const moved = Math.hypot(e.p.x - e.stuckX, e.p.z - e.stuckZ);
+    const moved = Math.sqrt((e.p.x - e.stuckX) * (e.p.x - e.stuckX) + (e.p.z - e.stuckZ) * (e.p.z - e.stuckZ));
     if (spd > 1.5 && moved < .35) { e.stuckN++; e.needPath = !!e.goal; e.nudge = rr(-1, 1); if (e.stuckN > 2) { e.goal = null; e.path = null; e.stuckN = 0; if (e.st === 'push') pickGoal(e); } } else { e.stuckN = 0; e.nudge = 0; }
     e.stuckX = e.p.x; e.stuckZ = e.p.z; e.stuckT = 0;
   }
-  const sp = Math.hypot(e.v.x, e.v.z);                                               // el cuerpo mira hacia donde camina (máx. 66° respecto al torso), como el jugador
+  const sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z));                                               // el cuerpo mira hacia donde camina (máx. 66° respecto al torso), como el jugador
   if (sp > .6) { let h = Math.atan2(e.v.x, e.v.z); if (Math.abs(angDiff(e.yaw, h)) > 1.75) h += Math.PI; e.body = dampAng(e.body, e.yaw + clamp(angDiff(e.yaw, h), -1.15, 1.15), 10, dt); }
   else { const dd = angDiff(e.yaw, e.body); e.body = dampAng(e.body, Math.abs(dd) > .95 ? e.yaw + Math.sign(dd) * .95 : e.body, 10, dt); }
 }
@@ -664,7 +948,7 @@ function botTick(e, dt) {
   if (e.gCount < 3) { e.gReg += dt; if (e.gReg >= 10) { e.gReg = 0; e.gCount++; } } if (e.sCount < 2) { e.sReg += dt; if (e.sReg >= 15) { e.sReg = 0; e.sCount++; } }
   if (e.inv > 0) e.inv -= dt;
   regen(e, dt);
-  e.thinkT -= dt; if (e.thinkT <= 0) { e.thinkT = .11 + rnd() * .04; think(e); }
+  e.thinkT -= dt; if (e.thinkT <= 0) { e.thinkT = (e.root.visible ? .11 : .26) + rnd() * .04; think(e); }
   if (e.vis) { e.reactT += dt; e.engT = (e.engT || 0) + dt; } else { e.reactT = Math.max(0, e.reactT - dt * 1.5); e.engT = Math.max(0, (e.engT || 0) - dt * 2); }   // engT: tiempo de combate seguido (la puntería se asienta)
   if (e.reloadT >= 0) {                                                              // recarga con las mismas fases de sonido del jugador
     e.reloadT += dt * w.rs; const ph = e.reloadT < .25 ? 0 : e.reloadT < 1.05 ? 1 : e.reloadT < 1.3 ? 2 : 3;
@@ -681,7 +965,7 @@ function botTick(e, dt) {
 function pickSpawn(team) {
   const c = M.spawn[team].map(s => {
     let dng = rnd() * .15;
-    for (const o of M.ents) { if (o.dead) continue; const d = Math.hypot(o.p.x - s.x, o.p.z - s.z); if (o.team !== team) dng += 1 / (1 + d * d * .01); else if (d < 1.2) dng += 5; }
+    for (let i_o = 0; i_o < M.ents.length; i_o++) { const o = M.ents[i_o]; if (o.dead) continue; const d = Math.sqrt((o.p.x - s.x) * (o.p.x - s.x) + (o.p.z - s.z) * (o.p.z - s.z)); if (o.team !== team) dng += 1 / (1 + d * d * .01); else if (d < 1.2) dng += 5; }
     return { s, dng };
   }).sort((a, b) => a.dng - b.dng);
   return c[0].s;
@@ -693,7 +977,7 @@ function respawn(e) {
   e.p.set(s.x, 0, s.z); e.v.set(0, 0, 0); e.hp = HP; e.sh = MX.campaign ? INVENTARIO.protection(e) : SH; e.bH.fill = e.bH.chunk = HP; e.bS.fill = e.bS.chunk = e.sh; e.tgp.hp = HP; e.dead = false; e.inv = INV_T; e.lastHurt = -99; e.lastAtt = null; e.hitSrc = null; e.yaw = e.body = s.yaw; e.cover = null; e.dwn = false; e.revived = false; if (!MX.campaign) e.kits = 1; e.rescuer = null; e.rt = null; e.revP = 0; dwnFxClear(e); if (MX.campaign) e.kitShown = null; syncKit(e);
   if (MX.SQ && MX.campaign) MX.SQ.onRespawn(e);
   if (e.isPlayer) return respawnPlayer(e);
-  unbake(e); setWeapon(e, e.prof && MX.roleWeapon ? MX.roleWeapon(e) : pickWeaponIdx()); e.gCount = 3; e.sCount = 2; e.st = 'push'; e.goal = null; e.path = null; e.tgt = null; e.vis = false; e.reactT = 0; e.canShoot = false; e.wantThrow = null; e.holdT = 0;
+  unbake(e); setWeapon(e, e.prof && MX.roleWeapon ? MX.roleWeapon(e) : MX.classWeapon && MX.classWeapon(e) >= 0 ? MX.classWeapon(e) : pickWeaponIdx());   /* liga: el arma de su rol */ e.gCount = 3; e.sCount = 2; e.st = 'push'; e.goal = null; e.path = null; e.tgt = null; e.vis = false; e.reactT = 0; e.canShoot = false; e.wantThrow = null; e.holdT = 0;
   e.crouch = e.crouchT = 0; e.kick = 0; e.fireCd = rr(.2, .6); e.pause = 0; e.burst = 0; e.gCd = rr(4, 10); e.sCd = 6; e.walk = 0; e.stuckN = 0; e.nudge = 0; e.py = 1.1; e.thinkT = rnd() * .12; e.ring.visible = true; e.root.visible = true;
 }
 let corpseP = null;
@@ -709,10 +993,20 @@ function respawnPlayer(e) {
 }
 function playerCorpse(dx, dz) {
   const grp = new THREE.Group(); grp.position.set(P.pos.x, 0, P.pos.z); scene.add(grp);
-  for (const m of playerBodyMeshes) { const c = m.clone(true); c.position.sub(grp.position); c.castShadow = true; grp.add(c); }
-  const l = Math.hypot(dx, dz) || 1; grp.userData.ax = new V3(dz / l, 0, -dx / l); grp.userData.t = 0; corpseP = grp;
+  for (let i_m = 0; i_m < playerBodyMeshes.length; i_m++) { const m = playerBodyMeshes[i_m]; const c = m.clone(true); c.position.sub(grp.position); c.castShadow = true; grp.add(c); }
+  const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; grp.userData.ax = new V3(dz / l, 0, -dx / l); grp.userData.t = 0; corpseP = grp;
+}
+/* campaña: la vida se recupera sola SOLO hasta REGEN_CAP (60; 75 junto a un médico) y de forma muy gradual: 7 s sin recibir daño, y luego el ritmo va subiendo de 1,5 a 4,5 puntos por segundo
+   a lo largo de 10 s (un tramo de 20 puntos tarda ~10–12 s). Por encima del tope solo curan los médicos, los botiquines y los puestos de curación: la ayuda del médico se nota. */
+const REGEN_CAP = 60, REGEN_CAP_MED = 75, REGEN_WAIT = 7;
+MX.regenCap = e => e.medNear && M.t - e.medNear < 1.2 ? REGEN_CAP_MED : REGEN_CAP;
+function regenCamp(e, dt) {
+  if (M.t - e.lastHurt <= REGEN_WAIT) { e.regT = 0; return; }
+  const cap = MX.regenCap(e); if (e.hp >= cap) { e.regT = 0; return; }
+  e.regT = Math.min(10, (e.regT || 0) + dt); e.hp = Math.min(cap, e.hp + (1.5 + 3 * e.regT / 10) * dt); e.tgp.hp = e.hp;
 }
 function regen(e, dt) {                                                              // tras 5 s sin daño: primero se recarga el escudo y después la vida
+  if (MX.campaign) { if (e.hot > 0 && e.hp < HP) { const h = Math.min(e.hot, 14 * dt, HP - e.hp); e.hp += h; e.hot -= h; e.tgp.hp = e.hp; } else e.hot = 0; regenCamp(e, dt); return; }   // e.hot: curación pendiente (botiquín y médicos: ~14 puntos por segundo, no de golpe)
   if (M.t - e.lastHurt <= SH_DELAY) return;
   if (!MX.campaign && e.sh < SH) e.sh = Math.min(SH, e.sh + SH_RATE * dt); else if (e.hp < HP) { e.hp = Math.min(HP, e.hp + HP_RATE * dt); e.tgp.hp = e.hp; }
 }
@@ -741,16 +1035,19 @@ function revive(t, by) {                                                        
 }
 function rescueBot(e, dt) {                                                        // true = el bot está ocupado con un rescate (no combate ni vaga)
   if (e.kits <= 0 || e.dwn) { cancelRescue(e); return false; }
-  if (e.vis || M.t - e.lastHurt < 1.2) { cancelRescue(e); return false; }          // ve a un enemigo o le han dañado: se interrumpe (progreso perdido)
+  { const tg = e.vis && e.tgt, dd = tg ? Math.hypot(tg.p.x - e.p.x, tg.p.z - e.p.z) : 0;      // v4: solo interrumpe lo que el bot VE (su visión es de ~13 m): un enemigo, o un infectado que lo persigue de cerca; uno que pasa de largo no
+    const threat = tg && (tg.team !== -1 || ((tg.st === 'chase' || tg.st === 'attack') && dd < 12));
+    if (threat || M.t - e.lastHurt < 1.2) { cancelRescue(e); return false; } }         // le han dañado o hay una amenaza real: se interrumpe (progreso perdido)
   let t = e.rt; if (t && (!t.dwn || t.dead || t.rescuer !== e)) t = e.rt = null;
   if (!t) {
-    let best = 1e9; for (const o of M.ents) if (o !== e && o.dwn && !o.dead && o.team === e.team && !o.rescuer) { const d = Math.hypot(o.p.x - e.p.x, o.p.z - e.p.z); if (d < 28 && d < best) { best = d; t = o; } }
+    if (!GRID.any && !GRID.off) return false;                                     // nadie abatido en todo el mapa: nada que buscar
+    let best = 1e9; for (const o of M.ents) if (o !== e && o.dwn && !o.dead && o.team === e.team && !o.rescuer) { const d = Math.sqrt((o.p.x - e.p.x) * (o.p.x - e.p.x) + (o.p.z - e.p.z) * (o.p.z - e.p.z)); if (d < 28 && d < best) { best = d; t = o; } }
     if (!t) return false; e.rt = t; t.rescuer = e;                                 // reserva: solo un rescatador por caído
   }
-  const dx = t.p.x - e.p.x, dz = t.p.z - e.p.z, d = Math.hypot(dx, dz);
+  const dx = t.p.x - e.p.x, dz = t.p.z - e.p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz));
   if (d > REV_R * .8) {
     if (t.revP > 0) { t.revP = 0; MX.reviveFx(t, null); }
-    e.st = 'push'; e.flee = null; e.holdT = 0; if (!e.goal || Math.hypot(e.goal.x - t.p.x, e.goal.z - t.p.z) > 1) setGoal(e, t.p.x, t.p.z);
+    e.st = 'push'; e.flee = null; e.holdT = 0; if (!e.goal || Math.sqrt((e.goal.x - t.p.x) * (e.goal.x - t.p.x) + (e.goal.z - t.p.z) * (e.goal.z - t.p.z)) > 1) setGoal(e, t.p.x, t.p.z);
     moveBot(e, dt); return true;
   }
   e.v.set(0, 0, 0); e.yaw = e.body = Math.atan2(dx, dz); e.crouch = damp(e.crouch, 1, 7, dt); e.firing = false;      // arrodillado junto al caído
@@ -761,7 +1058,7 @@ function rescueBot(e, dt) {                                                     
 const KEYN = () => mode === 'pad' ? bn(BIND.reload) : 'R';                         // nombre de la tecla de reanimar/reaparecer (□ en el mando)
 function rescuePlayer(pl, dt) {                                                    // el jugador mantiene □ (mando) o R/E junto a un aliado abatido
   const held = !!(MX.rev || keys.KeyE || keys.KeyR); MX.revCtx = false; let near = null, nd = REV_R;
-  if (!pl.dead && !pl.dwn) for (const o of M.ents) if (o !== pl && o.dwn && !o.dead && o.team === pl.team && (!o.rescuer || o.rescuer === pl)) { const d = Math.hypot(o.p.x - pl.p.x, o.p.z - pl.p.z); if (d <= nd) { nd = d; near = o; } }
+  if (!pl.dead && !pl.dwn) for (const o of M.ents) if (o !== pl && o.dwn && !o.dead && o.team === pl.team && (!o.rescuer || o.rescuer === pl)) { const d = Math.sqrt((o.p.x - pl.p.x) * (o.p.x - pl.p.x) + (o.p.z - pl.p.z) * (o.p.z - pl.p.z)); if (d <= nd) { nd = d; near = o; } }
   if (pl.rt && pl.rt !== near) cancelRescue(pl);
   if (!near) return '';
   MX.revCtx = pl.kits > 0;
@@ -770,10 +1067,12 @@ function rescuePlayer(pl, dt) {                                                 
   cancelRescue(pl); return 'Mantén ' + KEYN() + ' para reanimar a ' + near.id;
 }
 function hitSrc(e, dx, dz) {                                                           // de dónde vino el disparo: sólo la DIRECCIÓN del impacto (no la posición exacta del atacante), con algo de error
-  const L = Math.hypot(dx, dz); if (L < .01) { e.hitSrc = null; return; }
+  const L = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (L < .01) { e.hitSrc = null; return; }
   e.hitSrc = { x: e.p.x - dx / L * 10 + rr(-2.5, 2.5), z: e.p.z - dz / L * 10 + rr(-2.5, 2.5) };
 }
+const TTK = /[?&]ttk=0\b/.test(location.search) ? 1 : .8;                         // v4: tiempo para matar algo mayor (balas a personas ×0,8; ?ttk=0 lo desactiva). No afecta a explosiones ni a muros
 MX.hit = (e, dmg, from, dx, dz, w, src) => {
+  if (MX.campaign && w && w.kind) dmg *= TTK;
   if (e.dead || e.inv > 0 || M.over || dmg <= 0) return;
   if (MX.combat && from && from.team !== undefined && from.team !== e.team) MX.combat('hit', e.p.x, e.p.z, from.team, e.team);   // mapa táctico: fuego contra esta facción (visible a cualquier distancia)
   const hm = !!(w && from && from.isPlayer && !e.isPlayer && e.team !== from.team);   // «hit» de confirmación: solo cuando una bala del jugador entra en un rival
@@ -796,25 +1095,26 @@ function kill(v, killer, dx, dz) {
   const wasDown = !!v.dwn; if (wasDown) { v.dwn = false; dwnFxClear(v); }
   v.dead = true; v.deaths++; v.hp = 0; v.tgp.hp = 0; if (MX.SQ && MX.campaign) MX.SQ.onDeath(v); v.respT = (MX.campaign && MX.SQ && MX.SQ.respawnTime(v)) || RESPAWN + (v.isPlayer ? 0 : rnd() * .8); v.respMax = v.respT; v.inv = 0;   // campaña: la reaparición depende de los objetivos comunes que tiene la facción
   if (MX.campaign) INVENTARIO.death(v);
-  addFeed(killer && killer !== v ? killer : null, v, v.lastSrc);
-  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; M.score[killer.team]++; if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
+  addFeed(killer && killer !== v ? killer : null, v, wasDown && killer && killer !== v && killer.team !== v.team && v.lastSrc ? v.lastSrc + ' · remate' : v.lastSrc);
+  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; killer.lastKillT = M.t; M.score[killer.team]++; if (MX.campaign && MX.SQ && killer.team >= 0 && v.team >= 0) MX.SQ.score[killer.team]++;   /* campaña: +1 punto por baja a un rival (los infectados no cuentan: no son ents) */ if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
   for (let i = 0; i < 8; i++) spawn('red', _kp.set(v.p.x, .9, v.p.z), _kv.set((Math.random() - .5) * 4 + dx * 2, 1 + Math.random() * 3, (Math.random() - .5) * 4 + dz * 2), .5, .04, .04, .04, true, 8);
   if (v.isPlayer) { P.dead = true; if (!corpseP) playerCorpse(dx, dz); for (const m of playerBodyMeshes) m.visible = false; weapon.visible = false; handMag.visible = false; flashMesh.visible = false; W.flash = 0; P.vel.set(0, 0, 0); rumble(200, .8, .6); }
   else { if (wasDown) v.deadT = .55; else bake(v, dx, dz); v.ring.visible = false; v.flash.visible = false; v.wantThrow = null; }
   if (!MX.campaign && (M.score[0] >= GOAL || M.score[1] >= GOAL)) endMatch(M.score[0] >= GOAL ? 0 : 1);
 }
 const _kp = new V3(), _kv = new V3();
-MX.explosion = (p, R, sc, own) => {
+MX.explosion = (p, R, sc, own, grenade) => {
   if (MX.zom) MX.zom.blast(p, R, own === undefined ? null : (own || MX.pl));
   const killer = own === undefined ? null : (own || MX.pl);
-  for (const e of M.ents) {
-    if (e.dead || e.inv > 0) continue; const dx = e.p.x - p.x, dz = e.p.z - p.z, d = Math.hypot(dx, dz); if (d >= R) continue;
+  for (let i_e = 0; i_e < M.ents.length; i_e++) { const e = M.ents[i_e];
+    if (e.dead || e.inv > 0) continue; if (grenade && killer && e !== killer && e.team === killer.team) continue;   /* granadas: los compañeros de equipo no sufren daño ni empujón (el lanzador sí se hiere con la suya) */
+    const dx = e.p.x - p.x, dz = e.p.z - p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (d >= R) continue;
     let dmg = 150 * sc * (1 - d / R); if (wallBetween(p.x, p.z, e.p.x, e.p.z)) dmg *= .15; if (dmg < 1) continue;
     if (!e.isPlayer) { e.v.x += dx / (d || 1) * 6; e.v.z += dz / (d || 1) * 6; }
-    MX.hit(e, dmg, killer, dx / (d || 1), dz / (d || 1));
+    MX.hit(e, dmg, killer, dx / (d || 1), dz / (d || 1), undefined, grenade ? 'GRANADA' : 'EXPLOSIVO');   // causa registrada: antes salían bajas «sin arma» (8 %)
   }
 };
-MX.fireDmg = (f, dt) => { for (const e of M.ents) if (!e.dead && e.inv <= 0 && Math.hypot(e.p.x - f.x, e.p.z - f.z) < f.r) MX.hit(e, 16 * dt, null, 0, 0); };
+MX.fireDmg = (f, dt) => { for (const e of M.ents) if (!e.dead && e.inv <= 0 && Math.sqrt((e.p.x - f.x) * (e.p.x - f.x) + (e.p.z - f.z) * (e.p.z - f.z)) < f.r) MX.hit(e, 16 * dt, null, 0, 0, undefined, 'FUEGO'); };
 MX.propGone = p => { const i = M.props.indexOf(p); if (i >= 0) M.props.splice(i, 1); M.propQ.push({ t: M.t + 40, spec: p.spec }); };
 MX.frozen = () => M.built && (M.ents[0].dead || M.ents[0].dwn || M.over);
 
@@ -869,7 +1169,7 @@ function drawBar(b, e, dt) {
   const low = e.hp > 0 && e.hp < 30; if (low !== b.low) { b.low = low; b.hb.classList.toggle('mxlow', low); }
   if (e.sh <= 0 && b.pSh > 0) b.brk = 1; b.pSh = e.sh; b.brk = Math.max(0, (b.brk || 0) - dt * 3); b.sRow.style.filter = b.brk > .01 ? 'brightness(' + (1 + b.brk * 3) + ')' : '';   // escudo roto: destello breve
   const fl = Math.max(e.bH.flash || 0, e.bS.flash || 0), sh = fl * 3 * (b.num ? 1 : .5);
-  b.el.dataset.s = ((1 + fl * .25) + '|' + (fl > .1 ? (Math.random() - .5) * sh * 2 : 0));
+  { const ds = ((1 + fl * .25) + '|' + (fl > .1 ? (Math.random() - .5) * sh * 2 : 0)); if (b.el.dataset.s !== ds) b.el.dataset.s = ds; }   // sólo si cambia (escribir lo mismo cada fotograma obliga al navegador a revisar estilos)
   if (b.num) { b.kitT.style.display = MX.campaign ? 'flex' : 'none'; if (MX.campaign) { b.kitN.textContent = e.kits; b.kitT.style.opacity = e.kits > 0 ? 1 : .35; }
     b.shN.textContent = Math.ceil(Math.max(0, e.sh)); b.shT.style.opacity = e.sh > .5 ? 1 : .35; b.hpN.textContent = Math.ceil(Math.max(0, e.hp)); b.hpT.style.color = low ? '#ff6a5a' : '#fff'; }
   else {
@@ -880,7 +1180,7 @@ function drawBar(b, e, dt) {
 function placeBar(b, x, y, fl) { const [sc, jx] = b.el.dataset.s.split('|'); b.el.style.transform = 'translate(' + (x - b.w / 2 + +jx) + 'px,' + y + 'px) translateY(-100%) scale(' + sc + ')'; b.el.style.display = 'block'; }
 const PB = mkBar(210, 12, true); PB.num = true; PB.el.className = 'mxpb'; PB.el.style.transformOrigin = '0% 100%'; MX.PB = PB;
 /* ---- kill feed (arriba a la derecha, bajo los FPS): quién mató a quién, con arma; las tuyas llevan borde dorado y las que te matan, rojo. Se desvanece solo y no recibe toques ---- */
-{ const st = document.createElement('style'); st.textContent = '#mxFeed{right:var(--r);top:calc(var(--t) + 52px)}@media (orientation:landscape) and (max-height:520px){#mxFeed{top:calc(var(--t) + 30px) !important;font-size:11px !important}}'; document.head.appendChild(st); }
+{ const st = document.createElement('style'); st.textContent = '#mxFeed{right:var(--r);top:calc(var(--t) + 52px)}@media (orientation:landscape) and (max-height:520px){#mxFeed{top:calc(var(--t) + 30px) !important;font-size:11px !important}}body.camp:not(.pad) #mxFeed{top:calc(86px + env(safe-area-inset-top)) !important}'   /* bajo el botón Mochila (antes las filas se montaban encima de él) */; document.head.appendChild(st); }
 const feedEl = document.createElement('div'); feedEl.id = 'mxFeed'; feedEl.style.cssText = 'position:absolute;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font:700 12px system-ui,sans-serif;pointer-events:none;opacity:.96'; hud.appendChild(feedEl);
 /* Filas reutilizadas (sin crear ni destruir DOM por baja) y animadas por el compositor con la Web Animations API (sólo opacity/transform en una capa propia):
    el navegador no vuelve a pintar las sombras difuminadas de cada fila en cada fotograma, que es lo que bajaba los FPS cuando caían muchas bajas seguidas. */
@@ -939,18 +1239,18 @@ function endMatch(win) {
 }
 MX.restart = () => {
   if (!M.over) return; if (MX.campaign) { location.reload(); return; }   // campaña: partida nueva clearFeed(); M.over = false; M.win = -1; M.score = [0, 0]; endEl.style.display = 'none';
-  for (const p of M.props.slice()) { scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); const j = props.indexOf(p); if (j >= 0) props.splice(j, 1); } M.props.length = 0; M.propQ.length = 0;
+  for (const p of M.props.slice()) { scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); const j = props.indexOf(p); if (j >= 0) props.splice(j, 1); AWAKE.delete(p); } M.props.length = 0; M.propQ.length = 0;
   for (const s of M.specs) placeProp(s, false);
-  clouds.length = 0; FIRES.length = 0; for (const g of grens) { g.on = false; g.m.visible = false; } for (const b of BUL) { b.on = false; b.m.visible = false; }
-  for (const e of M.ents) { e.kills = e.deaths = 0; e.dead = true; respawn(e); } navBuild();
+  clouds.length = 0; FIRES.length = 0; for (let i_g = 0; i_g < grens.length; i_g++) { const g = grens[i_g]; g.on = false; g.m.visible = false; } for (const b of BUL) { b.on = false; b.m.visible = false; }
+  for (let i_e = 0; i_e < M.ents.length; i_e++) { const e = M.ents[i_e]; e.kills = e.deaths = 0; e.dead = true; respawn(e); } navBuild();
 };
 
 /* ============================ ARRANQUE Y BUCLE ============================ */
 MX.start = () => {
   buildMap();
   const pl = makeEnt(0, 0, true); MX.pl = pl; M.ents.push(pl);
-  const teams = MX.liga ? 2 : MX.campaign ? 4 : 2;                                  // liga: 5 contra 5
-  const members = MX.liga ? 5 : MX.campaign ? clamp(+new URLSearchParams(location.search).get('bots') || 25, 4, 25) : 6;   // campaña: 25 combatientes por facción (el jugador cuenta dentro de Azul); ?mapa=4&bots=N lo reduce para pruebas
+  const teams = MX.liga ? 2 : MX.campaign ? 4 : 2;                                  /* liga: 5 contra 5 */
+  const members = MX.liga ? 5 : MX.campaign ? clamp(+new URLSearchParams(location.search).get('bots') || 50, 4, 50) : 6;   // campaña: 25 combatientes por facción (el jugador cuenta dentro de Azul); ?mapa=4&bots=N lo reduce para pruebas
   M.score = Array(teams).fill(0);
   for (let team = 0; team < teams; team++) {
     for (let n = team === 0 ? 1 : 0; n < members; n++) M.ents.push(makeEnt(team, n, false));
@@ -958,7 +1258,8 @@ MX.start = () => {
   if (MX.campaign) { $('mxScore').textContent = ''; $('mxScore').style.display = 'none'; document.body.classList.add('camp'); }   // campaña: el marcador es el de dominio (escuadras.js)
   for (const g of grens) g.own = null; while (grens.length < 14) { const m = new THREE.Mesh(geoBall, grens[0].m.material.clone()); m.scale.set(.09, .09, .09); m.castShadow = true; m.visible = false; scene.add(m); grens.push({ m, p: new V3(), v: new V3(), fuse: 0, on: false, own: null }); }
   M.built = true; MX.on = true; hud.style.display = 'block'; if (MX.zom && MX.campaign && !MX.liga) MX.zom.init();
-  if (MX.liga && MX.ligaSetup) MX.ligaSetup(M.ents);                               // liga: ficha de cada bot (rol, atributos, rasgos) y plan (quién va a A, B, C)
+  if (!NC.off && MX.dataId === 'M2') ncBuild();                                       // malla gruesa de navegación lista antes de la primera ruta larga (~50 ms una vez)
+  if (MX.liga && MX.ligaSetup) MX.ligaSetup(M.ents);                               /* liga: ficha de cada bot (rol, atributos, rasgos) y plan (quién va a A, B, C) */
   for (const e of M.ents) respawn(e);
   if (MX.campaign && MX.SQ) MX.SQ.init();
   forceWeapon(M.slots[0]);
@@ -966,23 +1267,26 @@ MX.start = () => {
 };
 MX.placeBars = () => {                                                              // se llama tras mover la cámara: así la barra no se retrasa un fotograma respecto al personaje
   camera.updateMatrixWorld();
-  for (const e of M.ents) { if (e.isPlayer || !e.barOn) continue; const hp = e.R.head.position; _kp.set(hp.x, hp.y + .13 + .5, hp.z).project(camera); placeBar(e.bar, (_kp.x * .5 + .5) * innerWidth, (-_kp.y * .5 + .5) * innerHeight); }   // base de la barra 0,5 m sobre la coronilla (igual que los zombis)
+  for (let i_e = 0; i_e < M.ents.length; i_e++) { const e = M.ents[i_e]; if (e.isPlayer || !e.barOn) continue; const hp = e.R.head.position; _kp.set(hp.x, hp.y + .13 + .5, hp.z).project(camera); placeBar(e.bar, (_kp.x * .5 + .5) * innerWidth, (-_kp.y * .5 + .5) * innerHeight); }   // base de la barra 0,5 m sobre la coronilla (igual que los zombis)
 };
 MX.update = dt => {
   SIGHT.t -= dt; if (SIGHT.t <= 0) { SIGHT.t = .5; sightUpdate(); }
   if (!M.built) return; dt = Math.min(dt, .05); M.t += dt; M.budget = 2;
-  M.navT -= dt; if (M.navT <= 0) { M.navT = .5; navBuild(); }
+  M.navT -= dt; if (M.navT <= 0) { M.navT = .5; refreshNav(); }
+  M.fn = (M.fn | 0) + 1;
+  if (!GRID.off) { gridFill(GRID.E, M.ents, true); if (MX.zom) gridFill(GRID.Z, MX.zom.list); }
+  MX.pathPump(2.5);                                                                  // rutas pendientes: ~2,5 ms por fotograma en total
   for (let i = M.propQ.length - 1; i >= 0; i--) { const q = M.propQ[i]; if (M.t >= q.t) { if (placeProp(q.spec, true)) M.propQ.splice(i, 1); else q.t = M.t + 4; } }
-  armoryTick(dt);
+  armoryTick(dt); stuckTick(dt);
   if (MX.campaign) INVENTARIO.tick(dt);
   if (MX.zom && MX.campaign) MX.zom.update(dt);
   if (MX.SQ && MX.campaign) MX.SQ.update(dt);
   const pl = M.ents[0];
   if (pl.dead || pl.dwn) {                                                           // caído (muerto o abatido): cuerpo que cae; el muerto cuenta atrás para reaparecer
-    if (pl.dead) pl.respT -= dt; else { pl.dwT += dt; dwnFxTick(pl); if (MX.campaign && pl.dwT >= DWN_T && !M.over) { endRescueOn(pl); kill(pl, pl.lastAtt && M.t - pl.lastAttT < 40 ? pl.lastAtt : null, 0, 1); } }
+    if (pl.dead) pl.respT -= dt; else { if (!(pl.rescuer && pl.revP > 0)) pl.dwT += dt; dwnFxTick(pl); if (MX.campaign && pl.dwT >= DWN_T && !M.over) { endRescueOn(pl); kill(pl, pl.lastAtt && M.t - pl.lastAttT < 40 ? pl.lastAtt : null, 0, 1); } }
     for (const m of playerBodyMeshes) m.visible = false; weapon.visible = false; handMag.visible = false; flashMesh.visible = false;
     if (corpseP) { corpseP.userData.t += dt; corpseP.quaternion.setFromAxisAngle(corpseP.userData.ax, smooth(corpseP.userData.t / .55) * (pl.dwn ? 1.3 : 1.45)); corpseP.position.y = pl.dwn ? 0 : -smooth((corpseP.userData.t - 2.3) / .7) * .6; }
-    if (pl.dead && pl.respT <= 0 && !M.over) respawn(pl);
+    if (pl.dead && pl.respT <= 0 && !M.over && (!MX.canRespawn || MX.canRespawn(pl))) respawn(pl);
   } else {
     if (pl.inv > 0) { pl.inv -= dt; const on = Math.floor(M.t * 14) % 2 === 0 || pl.inv <= 0; for (const m of playerBodyMeshes) m.visible = on; }
     regen(pl, dt);
@@ -991,6 +1295,7 @@ MX.update = dt => {
   let msg = '';
   if (MX.campaign) {
     msg = rescuePlayer(pl, dt);
+    if (MX.INT) { const held = !!(MX.rev || keys.KeyE || keys.KeyR); if (msg) MX.INT.tick(null, dt, false); else msg = MX.INT.tick(pl, dt, held); }
     if (pl.dwn) {                                                                  // abatido: espera ayuda o mantén □ (R) para volver a tu refugio sin esperar
       const held = !!(MX.rev || keys.KeyE || keys.KeyR); pl.surT = held ? (pl.surT || 0) + dt : Math.max(0, (pl.surT || 0) - dt * 2);
       msg = pl.surT > .05 ? 'Reapareciendo en tu refugio… ' + Math.min(100, Math.round(pl.surT / SUR_T * 100)) + ' %' : 'ABATIDO · ' + Math.max(0, Math.ceil(DWN_T - pl.dwT)) + ' s · espera ayuda o mantén ' + KEYN() + ' para reaparecer';
@@ -999,25 +1304,33 @@ MX.update = dt => {
   }
   mxMsg.textContent = msg; mxMsg.style.display = msg ? 'block' : 'none'; MX.rev = false;
   MX.foes.length = 0;
-  for (const e of M.ents) {
+  if (BI.on) biBegin();
+  for (let i_e = 0; i_e < M.ents.length; i_e++) { const e = M.ents[i_e];
     if (e.isPlayer) continue;
     if (e.dead) {
       e.respT -= dt; e.deadT += dt; const k = smooth(e.deadT / .55); e.root.quaternion.setFromAxisAngle(e.fallAx, k * 1.45); e.root.position.y = -smooth((e.deadT - 2.3) / .7) * .6;
-      if (e.respT <= 0 && !M.over) respawn(e);
+      if (e.respT <= 0 && !M.over && (!MX.canRespawn || MX.canRespawn(e))) respawn(e);
     } else if (e.dwn) {
       dwnTick(e, dt); e.v.set(0, 0, 0); e.ring.visible = false; e.flash.visible = false;                  // abatido: no actúa, queda tumbado con su marcador
     } else {
-      if (!M.over) botTick(e, dt); else { e.v.set(0, 0, 0); e.fireCd -= dt; }
+      if (!M.over) {
+        /* bots a más de 50 m del jugador (el 85 %): su lógica va a 30 Hz alternando fotogramas (con el dt acumulado; el paso máximo es 0,27 m, menor que su radio, así que no atraviesan paredes). ?nolodbot lo desactiva */
+        const dxp = e.p.x - P.pos.x, dzp = e.p.z - P.pos.z;
+        if (BOTLOD && dxp * dxp + dzp * dzp > 2500) { e.lodDt = (e.lodDt || 0) + dt; if (((M.fn | 0) + i_e) % 2 === 0) { botTick(e, e.lodDt); e.lodDt = 0; } }
+        else { botTick(e, e.lodDt ? e.lodDt + dt : dt); e.lodDt = 0; }
+      } else { e.v.set(0, 0, 0); e.fireCd -= dt; }
       e.ring.visible = false;                                                      // sin anillos bajo los personajes: la facción se reconoce por los colores del equipo
       e.flash.visible = e.flashT > 0 && !!e.gun; if (e.flash.visible) { const dx = Math.sin(e.yaw), dz = Math.cos(e.yaw); e.flash.position.set(e.p.x + dx * (.7 + e.w.muz * .3), 1.1 - e.crouch * .25, e.p.z + dz * (.7 + e.w.muz * .3)); e.flash.quaternion.setFromUnitVectors(UP, _kv.set(dx, 0, dz)); }
     }
-    const near = Math.hypot(e.p.x - P.pos.x, e.p.z - P.pos.z) < 32, hid = e.team !== 0 && hiddenBySmoke(e.p.x, e.p.z);
+    const near = Math.sqrt((e.p.x - P.pos.x) * (e.p.x - P.pos.x) + (e.p.z - P.pos.z) * (e.p.z - P.pos.z)) < 32, hid = e.team !== 0 && hiddenBySmoke(e.p.x, e.p.z);
     e.root.visible = near && !hid && (!e.dead || e.root.position.y > -.55); e.ring.visible = e.ring.visible && near && !hid;
     if (!e.dead && !e.dwn && e.root.visible) poseBot(e, dt);
+    if (BI.on && e.root.visible) biBot(e);
     if (!e.dead && e.root.visible && M.t - (e.bShow || -99) < 4) { drawBar(e.bar, e, dt); e.barOn = true; }          // barra sobre la cabeza: solo tras recibir daño (se coloca al final del fotograma, con la cámara ya movida: MX.placeBars)
     else { e.barOn = false; e.bar.el.style.display = 'none'; }
     if (e.team !== pl.team && !e.dead) { e.tgp.g.visible = e.root.visible; MX.foes.push(e.tgp); }
   }
+  if (BI.on) biEnd();
   /* HUD */
   if (!MX.campaign) { $('mxA').textContent = 'AZUL ' + M.score[0]; $('mxB').textContent = M.score[1] + ' ROJO'; }
   drawBar(PB, pl, dt); PB.el.style.transform = 'scale(' + (PB.el.dataset.s.split('|')[0]) + ') translateX(' + PB.el.dataset.s.split('|')[1] + 'px)';

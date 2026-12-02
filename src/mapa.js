@@ -46,7 +46,9 @@ MAPA.roadIndex = function (roads) {
 /* colocar cualquier objeto del proyecto por su nombre: los 68 tipos de objetos.js y edificios (placeObject) y los 8 de siempre (cajas, vallas de madera, barreras de plástico,
    barriles, sacos, bloques), que placeObject no conoce y se crean con addProp. Devuelve el prop/edificio o null. */
 const snapG = g => Math.round((g || 0) / (Math.PI / 2)) * (Math.PI / 2);
+const VARIANT = { car: 1, taxi: 1, police: 1, van: 1, pickup: 1, truck: 1, bush: 1, hedge: 1 };
 MAPA.put = function (t, x, z, g, o) {
+  if (VARIANT[t] && !(o && o.param && o.param.v !== undefined)) { const h = Math.abs(Math.floor(x * 7.13 + z * 3.71)); o = Object.assign({}, o || {}, { param: Object.assign({}, o && o.param, { v: h % 3, ci: (h >> 2) % 6 }) }); }   // variante determinista por posición: 3 × 6 variantes que comparten geometría
   if (typeof PSPEC !== 'undefined' && PSPEC[t] && !(OBJ.types.indexOf(t) >= 0)) return addProp(t, x, z, snapG(g));
   return placeObject(t, x, z, g || 0, o);
 };
@@ -162,16 +164,44 @@ MAPA.build = function (D) {
    tocan lo que ve la cámara (con margen para sombras y objetos grandes), así Three.js no recorre ni calcula matrices ni recorta las ~80.000 piezas del resto
    del mapa. No cambia nada de lo que se ve: lo que está en pantalla se dibuja igual. scene.remove sigue funcionando para lo que cuelga de un sector. ---------- */
 /* bosques: árboles instanciados (3 mallas por lote) con caja de colisión sólo en el tronco */
-const TREE_GEO = {};
+const TREE_GEO = {}; MAPA.TREE_GEO = TREE_GEO;
+/* Árboles instanciados por sector y especie: 0 conífera (tronco y dos conos), 1 frondoso (tronco y copa redonda), 2 seco (tronco y ramas, sin copa). Las copas se desvanecen
+   (tramado) cerca del jugador para que un bosque denso no tape la acción desde la cámara cenital: uniform MAPA.canopy = (x, z, radio) que actualiza MAPA.cull. */
+MAPA.canopy = { value: new V3(0, 0, -1) };
+function fadeCanopy(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uCan = MAPA.canopy;
+    sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec4 wp4 = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n wp4 = instanceMatrix * wp4;\n #endif\n vWP = (modelMatrix * wp4).xyz;');
+    sh.fragmentShader = 'varying vec3 vWP;\nuniform vec3 uCan;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n if (uCan.z > 0.0 && vWP.y > 2.0) { float dd = length(vWP.xz - uCan.xy); float f = smoothstep(uCan.z * 0.55, uCan.z, dd); if (f < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }');
+  };
+  m.customProgramCacheKey = () => 'copa-tramada'; return m;
+}
 function treeMeshes(list, out) {
-  if (!TREE_GEO.t) { TREE_GEO.t = new THREE.CylinderGeometry(.22, .3, 2.4, 6); TREE_GEO.c1 = new THREE.ConeGeometry(1.7, 3.2, 7); TREE_GEO.c2 = new THREE.ConeGeometry(1.25, 2.6, 7);
-    TREE_GEO.mt = new THREE.MeshStandardMaterial({ color: 0x4e3b2a, roughness: 1, flatShading: true }); TREE_GEO.m1 = new THREE.MeshStandardMaterial({ color: 0x2f4a2a, roughness: 1, flatShading: true }); TREE_GEO.m2 = new THREE.MeshStandardMaterial({ color: 0x3a5a30, roughness: 1, flatShading: true }); }
-  const n = list.length, trunk = new THREE.InstancedMesh(TREE_GEO.t, TREE_GEO.mt, n), c1 = new THREE.InstancedMesh(TREE_GEO.c1, TREE_GEO.m1, n), c2 = new THREE.InstancedMesh(TREE_GEO.c2, TREE_GEO.m2, n), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), ps = new V3();
-  list.forEach((t, i) => { const k = t[2] || 1, ry = (t[0] * 7.3 + t[1] * 3.1) % 6.28; q.setFromAxisAngle(_Y, ry);
-    M4.compose(ps.set(t[0], 1.2 * k, t[1]), q, sc.set(k, k, k)); trunk.setMatrixAt(i, M4); M4.compose(ps.set(t[0], (2.4 + 1.3) * k, t[1]), q, sc.set(k, k, k)); c1.setMatrixAt(i, M4); M4.compose(ps.set(t[0], (2.4 + 2.9) * k, t[1]), q, sc.set(k, k, k)); c2.setMatrixAt(i, M4);
-    const bx = { x: t[0], z: t[1], hx: .32 * k, hz: .32 * k, h: 3, wall: true, tree: true }; boxes.push(bx); out.walls.push(bx); });
-  for (const m of [trunk, c1, c2]) { m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; }
-  return [trunk, c1, c2];
+  const T = TREE_GEO;
+  if (!T.t) {
+    T.t = new THREE.CylinderGeometry(.22, .3, 2.4, 6); T.c1 = new THREE.ConeGeometry(1.7, 3.2, 7); T.c2 = new THREE.ConeGeometry(1.25, 2.6, 7);
+    T.mt = new THREE.MeshStandardMaterial({ color: 0x4e3b2a, roughness: 1, flatShading: true }); T.m1 = fadeCanopy(new THREE.MeshStandardMaterial({ color: 0x2f4a2a, roughness: 1, flatShading: true })); T.m2 = fadeCanopy(new THREE.MeshStandardMaterial({ color: 0x3a5a30, roughness: 1, flatShading: true }));
+    T.cb = new THREE.IcosahedronGeometry(1.75, 1); T.mb = fadeCanopy(new THREE.MeshStandardMaterial({ color: 0x5a8a3a, roughness: 1, flatShading: true })); T.tb = new THREE.CylinderGeometry(.2, .32, 3.0, 6);
+    const br = []; for (const [rx, rz, a] of [[.7, 0, .9], [-.6, .3, -.8], [.1, -.7, .7], [-.2, .6, -.6]]) { const c = new THREE.CylinderGeometry(.04, .1, 1.5, 4); c.rotateZ(a * (rx < 0 ? 1 : -1)); c.rotateY(Math.atan2(rz, rx)); c.translate(rx * .5, 3.1 + Math.abs(a) * .3, rz * .5); br.push(c); }
+    T.dead = (() => { const g = new THREE.BufferGeometry(); const pos = [], nor = []; for (const c of br) { const ng = c.toNonIndexed(), pa = ng.attributes.position, na = ng.attributes.normal; for (let i = 0; i < pa.count; i++) { pos.push(pa.getX(i), pa.getY(i), pa.getZ(i)); nor.push(na.getX(i), na.getY(i), na.getZ(i)); } }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; })();
+    T.td = new THREE.CylinderGeometry(.16, .3, 3.6, 5); T.md = new THREE.MeshStandardMaterial({ color: 0x6b5f52, roughness: 1, flatShading: true });
+  }
+  const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), ps = new V3(), res = [];
+  const by = [[], [], []]; for (const t of list) by[t[3] || 0].push(t);
+  const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; res.push(m); return m; };
+  by.forEach((L, sp) => {
+    if (!L.length) return; const n = L.length;
+    const tr = mk(sp === 0 ? T.t : sp === 1 ? T.tb : T.td, T.mt, n), a = sp === 0 ? mk(T.c1, T.m1, n) : sp === 1 ? mk(T.cb, T.mb, n) : mk(T.dead, T.md, n), b = sp === 0 ? mk(T.c2, T.m2, n) : null;
+    L.forEach((t, i) => { const k = t[2] || 1, ry = (t[0] * 7.3 + t[1] * 3.1) % 6.28; q.setFromAxisAngle(_Y, ry);
+      M4.compose(ps.set(t[0], (sp === 0 ? 1.2 : sp === 1 ? 1.5 : 1.8) * k, t[1]), q, sc.set(k, k, k)); tr.setMatrixAt(i, M4);
+      if (sp === 0) { M4.compose(ps.set(t[0], 3.7 * k, t[1]), q, sc.set(k, k, k)); a.setMatrixAt(i, M4); M4.compose(ps.set(t[0], 5.3 * k, t[1]), q, sc.set(k, k, k)); b.setMatrixAt(i, M4); }
+      else if (sp === 1) { M4.compose(ps.set(t[0], 4.2 * k, t[1]), q, sc.set(k, k * .9, k)); a.setMatrixAt(i, M4); }
+      else { M4.compose(ps.set(t[0], 0, t[1]), q, sc.set(k, k, k)); a.setMatrixAt(i, M4); }
+      const bx = { x: t[0], z: t[1], hx: .32 * k, hz: .32 * k, h: 3, wall: true, tree: true, ti: { tr, a, b, i, sp, k, ry } }; boxes.push(bx); out.walls.push(bx); });
+    for (const m of [tr, a, b]) if (m) m.instanceMatrix.needsUpdate = true;
+  });
+  return res;
 }
 const SEC = 32, SEC_M = 12;
 function sectorize(out, D) {
@@ -179,7 +209,7 @@ function sectorize(out, D) {
     scene.remove = function () { for (const o of arguments) { if (o && o.parent && o.parent !== scene && o.parent.__sector) o.parent.remove(o); else rm.call(scene, o); } return scene; }; }
   const S = new Map(), list = [];
   const sec = (x, z) => { const i = Math.floor(x / SEC), j = Math.floor(z / SEC), k = i * 1000 + j; let g = S.get(k);
-    if (!g) { g = new THREE.Group(); g.__sector = true; g.matrixAutoUpdate = false; g.box = new THREE.Box3(new V3(i * SEC - SEC_M, -1, j * SEC - SEC_M), new V3((i + 1) * SEC + SEC_M, 16, (j + 1) * SEC + SEC_M));
+    if (!g) { g = new THREE.Group(); g.__sector = true; g.__i = i; g.__j = j; g.matrixAutoUpdate = false; g.box = new THREE.Box3(new V3(i * SEC - SEC_M, -1, j * SEC - SEC_M), new V3((i + 1) * SEC + SEC_M, 16, (j + 1) * SEC + SEC_M));
       g.updateMatrixWorld = function (f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }; S.set(k, g); list.push(g); scene.add(g); }
     return g; };
   const move = o => { if (o && o.parent === scene) sec(o.position.x, o.position.z).add(o); };
@@ -277,7 +307,7 @@ function lzMerge(list) {                                                        
   out.setIndex(new THREE.BufferAttribute(idx, 1)); return out;
 }
 function lzIntact(p) {
-  return !p.dead && !p.lz && p.hp === p.maxHp && !p.stage && !(p.decals && p.decals.length) && !p.burning && !(p.burnT > 0) && !(p.holes && p.holes.length) && !p.charred
+  return !p.dead && !p.lz && !p.stage && !p.rec && !(p.decals && p.decals.length) && !p.burning && !(p.burnT > 0) && !(p.holes && p.holes.length) && !p.charred
     && p.wob < .001 && p.v.lengthSq() < 1e-8 && !p.alarmOn && p.g.scale.y === 1 && p.g.parent && (!p.o || !p.o.leaves || p.oT === 0 || p.oT === 1) && PSPEC[p.type] && p.seed !== undefined;
 }
 const lzPKey = v => v && typeof v === 'object' ? (v.uuid || Object.keys(v).sort().map(k => k + ':' + lzPKey(v[k])).join(';')) : String(v);
@@ -289,7 +319,7 @@ MAPA.lazify = function (list) {
     const vk = p.lzRnd === 0 && !(p.o && p.o.leaves && p.oT) ? p.type + '|' + p.lzFac + '|' + lzPKey(p.lzParam) : null, V = vk && VAR.get(vk);
     if (V) { const merged = V.map(v => { const m = new THREE.Mesh(v.geo, v.mat); m.castShadow = v.cs; m.receiveShadow = v.rs; m.frustumCulled = v.fc; m.userData.lz = true; return m; });
       for (const c of g.children.slice()) g.remove(c); for (const m of merged) g.add(m); g.updateMatrixWorld(true);
-      p.lz = { merged, kept: [] }; g.__prop = p; p.pieces = []; n++; meshes += merged.length; reused++; continue; } g.updateMatrixWorld(true);
+      p.lz = { merged, kept: [] }; if (!(p.o && p.o.lamp)) AWAKE.delete(p); g.__prop = p; p.pieces = []; n++; meshes += merged.length; reused++; continue; } g.updateMatrixWorld(true);
     const all = []; g.traverse(o => { if (o !== g) all.push(o); });
     /* una pieza sólo se suelda si todo lo que cuelga de ella también se suelda (si no, al ocultarla desaparecería su hijo) */
     const ok = new Set(all.filter(lzOk)), bad = new Set();
@@ -317,7 +347,7 @@ MAPA.lazify = function (list) {
     for (const c of g.children.slice()) if (kept.indexOf(c) < 0) g.remove(c);
     for (const m of merged) g.add(m);
     g.updateMatrixWorld(true);
-    p.lz = { merged, kept }; g.__prop = p; p.pieces = []; n++; meshes += merged.length;
+    p.lz = { merged, kept }; if (!(p.o && p.o.lamp)) AWAKE.delete(p); g.__prop = p; p.pieces = []; n++; meshes += merged.length;
   }
   return { objetos: n, piezas: pcs, mallas: meshes, reutilizados: reused };
 };
@@ -333,7 +363,8 @@ MAPA.instance = function (sectors) {
     for (const [, L] of by) {
       if (L.length < 2) continue; const m0 = L[0].m, im = new THREE.InstancedMesh(m0.geometry, m0.material, L.length);
       im.castShadow = m0.castShadow; im.receiveShadow = m0.receiveShadow; im.frustumCulled = false; im.userData.lzInst = true;   // el sector ya recorta por cámara
-      L.forEach((it, i) => { it.p.g.updateMatrixWorld(true); im.setMatrixAt(i, it.p.g.matrixWorld); it.p.g.remove(it.m); it.p.lz.merged.splice(it.p.lz.merged.indexOf(it.m), 1); (it.p.lz.inst || (it.p.lz.inst = [])).push({ im, i }); });
+      const bt = { im, arr: im.instanceMatrix.array, geo: m0.geometry, mat: m0.material, cs: m0.castShadow, rs: m0.receiveShadow, n: L.length }; im.userData.b = bt;   // registro del lote (sobrevive a congelar el sector)
+      L.forEach((it, i) => { it.p.g.updateMatrixWorld(true); im.setMatrixAt(i, it.p.g.matrixWorld); it.p.g.remove(it.m); it.p.lz.merged.splice(it.p.lz.merged.indexOf(it.m), 1); (it.p.lz.inst || (it.p.lz.inst = [])).push({ b: bt, i }); });
       im.instanceMatrix.needsUpdate = true; S.add(im); lotes++; copias += L.length;
     }
   }
@@ -347,23 +378,100 @@ MAPA.post = function (step) {
   if ((all || step === 'instance') && !/nolazy|noinst/.test(q)) out.inst = MAPA.instance(out.sectors);
 };
 MAPA.wake = function (p) {                                                          // vuelve a poner las piezas reales (idénticas) de un objeto fusionado
-  const L = p && p.lz; if (!L) return; p.lz = null;
-  for (const it of L.inst || []) { it.im.setMatrixAt(it.i, _Z4); it.im.instanceMatrix.needsUpdate = true; }
+  const L = p && p.lz; if (!L) return; p.lz = null; AWAKE.add(p); p._wk = performance.now();
+  for (const it of L.inst || []) { _Z4.toArray(it.b.arr, it.i * 16); if (it.b.im) it.b.im.instanceMatrix.needsUpdate = true; }   // su copia en el lote se oculta (escala 0), con el sector vivo o congelado
   for (const m of L.merged) p.g.remove(m); for (const o of L.kept) if (o.parent) o.parent.remove(o);
   OBJ.rebuild(p); if (MAPA.canon) MAPA.canon(p.g); p.g.updateMatrixWorld(true);
 };
 /* ganchos: cualquier cosa que vaya a tocar las piezas de un objeto lo despierta antes (se instalan por fuera de los de objetos.js) */
 (function () {
-  const wrapP = name => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function (p) { if (p && p.lz) MAPA.wake(p); return f.apply(this, arguments); }; };
+  /* OBJETOS LEJANOS: a más de 60 m del jugador (la niebla acaba a 58 m) nadie ve un decal, un empujón ni un hueco: un objeto dormido NO se despierta por eso. Los impactos de bala y los daños pequeños solo
+     restan vida (la bala se detiene en él); en cuanto le quede ≤ 50 % o sea explosivo/fluido/fuego, se despierta y se trata como siempre. Antes cada bala o explosión lejana despertaba su objeto para siempre. */
+  const far = p => { const dx = p.x - P.pos.x, dz = p.z - P.pos.z; return dx * dx + dz * dz > 3600; };
+  const safe = p => p && p.lz && !p.ref && !p.explosive && !(p.fluid > 0) && far(p);
+  const wrapP = name => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function (p) {
+    if (p && p.lz) { if (safe(p)) {
+      if (name === 'holeDecal' || name === 'addDecal' || name === 'shedPieces' || name === 'launchPiece' || name === 'pushProp') return;
+      if (name === 'bulletHitProp' && p.hp - arguments[6] > p.maxHp * .5) { p.hp -= arguments[6]; return 0; }
+      if (name === 'damageProp' && arguments[6] !== 'fire' && p.hp - arguments[1] > p.maxHp * .5) { p.hp -= arguments[1]; return; } }
+      MAPA.wake(p); }
+    return f.apply(this, arguments); }; };
   for (const n of ['damageProp', 'destroyProp', 'bulletHitProp', 'holeDecal', 'addDecal', 'shedPieces', 'barrelBurst', 'launchPiece', 'pushProp']) wrapP(n);   /* empujar: la copia del lote no se movería */
   if (typeof OBJ !== 'undefined') { const so = OBJ.setOpen; OBJ.setOpen = function (p) { if (p && p.lz) MAPA.wake(p); return so.apply(this, arguments); };
     const ro = OBJ.removeObject; OBJ.removeObject = function (r) { if (r && r.lz) MAPA.wake(r); return ro.apply(this, arguments); }; }
 })();
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
+/* ---- sectores congelados (streaming de mallas): el 99,9 % de los objetos del distrito está dormido (soldado) y lejos de la cámara, pero cada malla es un nodo de Three.js
+   (~1,5 KB de memoria, y trabajo para el recolector de basura): ~58.000 nodos de objetos. Un sector lejos de la cámara guarda sólo la RECETA de sus mallas (geometría, material, banderas;
+   las geometrías y materiales ya se compartían) y de sus lotes instanciados (la matriz de cada copia); al acercarse la cámara se recrean idénticos. Los grupos de cada objeto se quedan
+   (otros sistemas leen su posición), y despertar un objeto de un sector congelado funciona igual (su copia en el lote se oculta en los datos). ?nostream lo desactiva. ---- */
+const ST = { R_THAW: 3, R_FREEZE: 5, budget: 2, ci: 0, cj: 0, cand: [], off: /[?&]nostream\b/.test(location.search), on: false,
+  /* R1: los lotes instanciados de un sector congelado se CONSERVAN (con su búfer de GPU) para los últimos 120 sectores (~6 MB): al volver a descongelarlos no se crean mallas ni arrays nuevos ni se reservan búferes (basura y tirones al correr). ?nopool lo desactiva */
+  pool: !/[?&]nopool\b/.test(location.search), poolList: [], poolMax: 120, poolHit: 0, poolMiss: 0, thawMs: 0, thawN: 0, thawMax: 0, frzMs: 0, frzN: 0 };
+function freezeSector(S) {
+  if (S.__fz) return; const t0f = performance.now(); S.__batches = [];
+  for (const g of S.children.slice()) {
+    const p = g.__prop;
+    if (p && p.lz && !p.lz.frozen && p.lz.merged.length) {
+      const L = p.lz; L.mdesc = L.merged.map(m => ({ geo: m.geometry, mat: m.material, cs: m.castShadow, rs: m.receiveShadow, fc: m.frustumCulled }));
+      for (const m of L.merged) g.remove(m); L.merged = []; L.frozen = true;
+      /* piezas no soldables sencillas (cristales de coches y ventanas…): también sólo su receta (geometría, material, banderas y transformación); lo complejo se queda vivo */
+      const simple = L.kept.filter(o => o.isMesh && !o.isInstancedMesh && !o.children.length && o.parent === g && !o.userData.noFreeze);
+      if (simple.length) { L.kdesc = simple.map(o => ({ geo: o.geometry, mat: o.material, cs: o.castShadow, rs: o.receiveShadow, fc: o.frustumCulled, vis: o.visible, ro: o.renderOrder, t: [o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w, o.scale.x, o.scale.y, o.scale.z] }));
+        for (const o of simple) g.remove(o); L.kept = L.kept.filter(o => simple.indexOf(o) < 0); }
+    } else if (g.isInstancedMesh && g.userData.lzInst) { const bt = g.userData.b; bt.im = null; S.__batches.push(bt); S.remove(g); if (ST.pool) bt.imPool = g; else g.dispose(); }
+  }
+  S.__fz = true; ST.frzMs += performance.now() - t0f; ST.frzN++;
+  if (ST.pool) { ST.poolList.push(S); while (ST.poolList.length > ST.poolMax) { const o = ST.poolList.shift(); if (o.__fz && o.__batches) for (const b of o.__batches) if (b.imPool) { b.imPool.dispose(); b.imPool = null; } } }
+}
+function thawSector(S) {
+  if (!S.__fz) return; const t0 = performance.now(); if (ST.pool) { const pi = ST.poolList.indexOf(S); if (pi >= 0) ST.poolList.splice(pi, 1); }
+  if (typeof PERF !== 'undefined') PERF.tag('sectores');
+  for (const g of S.children) { const p = g.__prop;
+    if (p && p.lz && p.lz.frozen) { const L = p.lz; L.merged = L.mdesc.map(v => { const m = new THREE.Mesh(v.geo, v.mat); m.castShadow = v.cs; m.receiveShadow = v.rs; m.frustumCulled = v.fc; m.userData.lz = true; g.add(m); return m; }); L.frozen = false; L.mdesc = null;
+      if (L.kdesc) { for (const v of L.kdesc) { const m = new THREE.Mesh(v.geo, v.mat); m.castShadow = v.cs; m.receiveShadow = v.rs; m.frustumCulled = v.fc; m.visible = v.vis; m.renderOrder = v.ro; const t = v.t; m.position.set(t[0], t[1], t[2]); m.quaternion.set(t[3], t[4], t[5], t[6]); m.scale.set(t[7], t[8], t[9]); g.add(m); L.kept.push(m); } L.kdesc = null; } } }
+  for (const bt of S.__batches) { let im = bt.imPool; bt.imPool = null;
+    if (im) ST.poolHit++; else { ST.poolMiss++; im = new THREE.InstancedMesh(bt.geo, bt.mat, bt.n); im.instanceMatrix.array.set(bt.arr); bt.arr = im.instanceMatrix.array; im.castShadow = bt.cs; im.receiveShadow = bt.rs; im.frustumCulled = false; im.userData.lzInst = true; im.userData.b = bt; }
+    bt.im = im; im.instanceMatrix.needsUpdate = true; S.add(im); }
+  S.__batches = null; S.__fz = false; const dt = performance.now() - t0; ST.thawMs += dt; ST.thawN++; if (dt > ST.thawMax) ST.thawMax = dt; if (typeof PERF !== 'undefined' && dt > 3) PERF.tag('descongelar ' + dt.toFixed(1) + ' ms');
+}
+MAPA.freezeAll = function () { const b = MAPA.built; if (!b || !b.sectors || ST.off) return 0; let n = 0; for (const S of b.sectors) if (!S.__fz) { freezeSector(S); n++; } ST.on = true; return n; };
+MAPA.thawAll = function () { const b = MAPA.built; if (!b || !b.sectors) return 0; let n = 0; for (const S of b.sectors) if (S.__fz) { thawSector(S); n++; } return n; };
+MAPA.stream = ST;
+const _sr = new THREE.Ray(), _sd = new THREE.Vector3(), _st = new THREE.Vector3();
+/* RE-DORMIR: cualquier toque despierta un objeto (sus piezas reales vuelven al grafo de escena y a AWAKE, que se recorre cada fotograma). En combate se despertaban ~6 por segundo y nunca volvían a dormir:
+   tras 3 min, 1.159 objetos y +17.000 nodos de escena (memoria, recolector y más trabajo por fotograma). Cada 1,5 s, los despiertos hace > 10 s que están quietos, sin estado visual propio (sin agujeros,
+   decals, etapa de daño, fuego, humo ni mecha) se sueldan otra vez (máx. 16 por pasada; la receta ya está en caché, así que es barato). */
+MAPA.resleep = function () {
+  const now = performance.now(); let n = 0, tmp = null;
+  for (const p of AWAKE) {
+    if (n >= 16) break; if (p.lz || p.dead || !p._wk || now - p._wk < 10000) continue;
+    if (p.rec || p.stage || p.smk || p.fuse >= 0 || p.burning || p.burnT > 0 || p.charred || (p.decals && p.decals.length) || (p.holes && p.holes.length) || p.explosive && p.fuse !== undefined && p.fuse >= 0) continue;
+    if (!(p.wob < .001) || p.v.lengthSq() > 1e-8 || (p.o && (p.o.lamp || p.o.leaves))) continue;
+    (tmp || (tmp = [])).push(p); n++;
+  }
+  if (tmp) MAPA.lazify(tmp);
+};
 MAPA.cull = function (cam) {
   const b = MAPA.built; if (!b || !b.sectors || MAPA.noCull) return;
+  if ((ST.sw = (ST.sw || 0) + 1) >= 90) { ST.sw = 0; if (!/nolazy|noresleep/.test(location.search)) MAPA.resleep(); }
   cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
-  for (const g of b.sectors) g.visible = _fr.intersectsBox(g.box);
+  if (typeof P !== 'undefined') MAPA.canopy.value.set(P.pos.x, P.pos.z + 3.4, 6.5);                          // copas que se desvanecen cerca del jugador (y entre él y la cámara)
+  let tx = cam.position.x, tz = cam.position.z;                                                              // punto del suelo hacia el que mira la cámara
+  if (ST.on) { cam.getWorldDirection(_sd); if (_sd.y < -.05) { const t = -cam.position.y / _sd.y; tx += _sd.x * t; tz += _sd.z * t; } ST.ci = Math.floor(tx / SEC); ST.cj = Math.floor(tz / SEC); }
+  const cand = ST.cand; cand.length = 0;
+  for (const g of b.sectors) {
+    const v = _fr.intersectsBox(g.box); g.visible = v;
+    if (!ST.on) continue;
+    if (v) { if (g.__fz) thawSector(g); continue; }                                                           // un sector a la vista nunca se dibuja congelado
+    const d = Math.max(Math.abs(g.__i - ST.ci), Math.abs(g.__j - ST.cj));
+    if (g.__fz) { if (d <= ST.R_THAW) cand.push(g, d); } else if (d >= ST.R_FREEZE) cand.push(g, -1);
+  }
+  if (cand.length) {                                                                                           // anticipar: se descongelan los más cercanos y se congelan los lejanos, pocos por fotograma
+    let nt = 0, nf = 0;
+    for (let r = 0; r <= ST.R_THAW && nt < ST.budget; r++) for (let i = 0; i < cand.length; i += 2) if (cand[i + 1] === r && nt < ST.budget) { thawSector(cand[i]); nt++; }
+    for (let i = 0; i < cand.length && nf < ST.budget; i += 2) if (cand[i + 1] === -1) { freezeSector(cand[i]); nf++; }
+  }
 };
 MAPA.clear = function () {
   const b = MAPA.built; if (!b) return; scene.remove(b.group); for (const g of b.sectors || []) { for (const o of g.children.slice()) if (!o.isInstancedMesh) scene.add(o); THREE.Object3D.prototype.remove.call(scene, g); } b.group.traverse(o => { if (o.geometry && o.isMesh) o.geometry.dispose(); });

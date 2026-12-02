@@ -1,4 +1,4 @@
-"""Compartir materiales, texturas y geometrías idénticos (MAPA.dedupe) no cambia la imagen: el distrito (?mapa=6) se dibuja igual con y sin
+"""Compartir materiales, texturas y geometrías idénticos (MAPA.dedupe) no cambia la imagen: el distrito (?mapa=6&escala=.75) se dibuja igual con y sin
 deduplicar (?nodedupe), desde varios puntos, píxel a píxel; y de verdad ahorra (muchas menos texturas, materiales y geometrías en la GPU).
 Las piezas que el juego reconoce por identidad (tablón → carbonizado) siguen funcionando y cada tejado se sigue desvaneciendo por su cuenta."""
 import os, sys, io
@@ -20,7 +20,7 @@ def shots(pg):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS)
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&nodedupe&nolazy'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75&nodedupe&nolazy'); pg.wait_for_timeout(1200); ev('begin()'); pg.wait_for_timeout(1500)
     ev('''()=>{menuOpen=true;for(const el of [...document.body.children]){if(el!==renderer.domElement)el.style.visibility='hidden'}
       window.__orig=renderer.render.bind(renderer);renderer.render=()=>{};window.__off=camera.position.clone().sub(P.pos)}''')
     A = shots(pg); ia = ev('({tex:renderer.info.memory.textures,geo:renderer.info.memory.geometries})')

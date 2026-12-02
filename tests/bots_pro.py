@@ -9,7 +9,7 @@ def chk(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = b.new_page(viewport={'width': 900, 'height': 500}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(300)
     ev('()=>{menuOpen=true;MX.pl.inv=1e9;MX.pl.hp=1e9}')
     t0 = time.time(); ev('()=>{for(let i=0;i<60*60;i++)update(1/60)}'); ms = (time.time() - t0) / 3600 * 1000
     r = ev('''()=>{const B=MX.ents.filter(e=>e.bot&&!e.dead&&!e.dwn);const nn=B.map(e=>{let m=99;for(const o of MX.ents)if(o!==e&&!o.dead&&o.team===e.team)m=Math.min(m,Math.hypot(o.p.x-e.p.x,o.p.z-e.p.z));return m}).sort((a,b)=>a-b);

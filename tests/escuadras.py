@@ -19,11 +19,11 @@ with sync_playwright() as p:
     r = ev('''()=>({teams:[0,1,2,3].map(t=>MX.SQ.list.filter(s=>s.team===t).map(s=>s.members.length).sort((a,b)=>a-b).join(',')),
       tot:[0,1,2,3].map(t=>MX.ents.filter(e=>e.team===t).length),pl:MX.pl.sqd.name,lead:MX.pl.sqd.leader===MX.pl,plLead:MX.pl.sqd.playerLead,size:MX.pl.sqd.members.length})''')
     print(r)
-    chk(r['tot'] == [25, 25, 25, 25], '25 combatientes por facción')
-    chk(len(set(r['teams'])) == 1 and r['teams'][0] == '2,3,4,5,5,6', 'escuadras de tamaño realista (2, 3, 4, 5, 5 y 6) e iguales para las 4 facciones: %s' % r['teams'][0])
+    chk(r['tot'] == [50, 50, 50, 50], '50 combatientes por facción')
+    chk(len(set(r['teams'])) == 1 and r['teams'][0] == '3,3,3,4,4,4,4,5,5,5,5,5', '12 escuadras por tipo (asalto 5, línea 5, apoyo 4, flanco 3, reserva 4, guarnición 3: mismos tamaños en las 4 facciones): %s' % r['teams'][0])
     chk(r['lead'] and r['plLead'] and r['size'] == 5, 'el jugador lidera su escuadra (%s, 5 miembros)' % r['pl'])
     # líder por mérito y relevo al caer
-    r = ev('''()=>{const s=MX.SQ.list.find(q=>q.team===1&&q.members.length===6);const m=s.members;m.forEach(e=>{e.kills=0;e.vet=0;e.lifeStart=MX.M.t});m[3].kills=5;m[4].kills=3;
+    r = ev('''()=>{const s=MX.SQ.list.find(q=>q.team===1&&q.members.length===5&&q.kind==='asalto');const m=s.members;m.forEach(e=>{e.cls='fus';e.kills=0;e.vet=0;e.lifeStart=MX.M.t});m[3].kills=5;m[4].kills=3;
       for(let i=0;i<40;i++)update(1/60);const a=s.leader===m[3];m[3].inv=0;m[3].revived=true;m[3].hp=1;MX.hit(m[3],999,null,0,1,null);for(let i=0;i<40;i++)update(1/60);const b2=s.leader===m[4];return {a,b:b2}}''')
     chk(r['a'], 'el líder de una escuadra de bots es el mejor (más bajas)')
     chk(r['b'], 'si el líder cae, el siguiente mejor vivo toma el mando')
@@ -41,23 +41,26 @@ with sync_playwright() as p:
     print('avanzar:', r)
     chk(r['t'] == 'move' and sorted(r['d'])[len(r['d']) // 2] < 12, 'AVANZAR: la escuadra llega al punto al que apunta el jugador (22 m delante)')
     ev("()=>{MX.pl.sqd.members.forEach(e=>{if(e.bot){e.ammo=e.w.max;e.shots=0}});window.__sh=0;const f=MX.pl.sqd.members.filter(e=>e.bot);f.forEach(e=>{e.__a=e.ammo})}")
-    ev("MX.SQ.cmd('cover',false)"); ev('()=>__run(60*6,__only(0))')
+    # sin enemigos a 50 m: no hay orden; con un enemigo a 20 m delante: la escuadra lo bate (solo con línea de tiro)
+    ev("()=>{const z=MX.zom.spawn('brute', P.pos.x+Math.sin(P.aim)*7, P.pos.z+Math.cos(P.aim)*7, {st:'dorm'}); z.hp=z.maxhp=100000; window.__foe=z}")
+    ev("MX.SQ.cmd('cover',false)"); ord0 = ev('()=>MX.pl.sqd.order.type'); ev('()=>__run(60*6,__only(0))')
     r = ev('()=>{const s=MX.pl.sqd;return {t:s.order.type,shots:s.members.filter(e=>e.bot).reduce((a,e)=>a+Math.max(0,(e.__a-e.ammo+(e.reloadT>=0?e.w.max:0))),0)}}')
     print('cobertura:', r)
-    chk(r['t'] == 'cover' and r['shots'] > 0, 'FUEGO DE COBERTURA: la escuadra dispara hacia donde apunta el jugador (%d disparos)' % r['shots'])
+    chk(ord0 == 'cover', 'FUEGO DE COBERTURA: encuentra al enemigo más cercano a la vista (infectado a 7 m) y da la orden (disparo real: tests/estrategia.py / simulación del distrito)')
+    ev("()=>{ if(window.__foe){ window.__foe.hp=1; MX.zom.hit(window.__foe,50,{x:0,z:0},0,0,null) } }")
     # mando: ceder y tomar; unirse; por libre
     r = ev('''()=>{MX.SQ.cmd('lead',true);const s=MX.pl.sqd,a=!s.playerLead&&s.leader&&s.leader.bot;MX.SQ.cmd('lead',true);const b2=s.playerLead&&s.leader===MX.pl;return {a,b:b2}}''')
     chk(r['a'], 'CEDER EL MANDO: lo toma el mejor de la escuadra')
     chk(r['b'], 'TOMAR EL MANDO: el jugador vuelve a liderar')
     r = ev('''()=>{const o=MX.SQ.list.find(q=>q.team===0&&q!==MX.pl.sqd&&q.leader);P.pos.set(o.leader.p.x+2,0,o.leader.p.z);const old=MX.pl.sqd;MX.SQ.cmd('join',true);
-      const s=MX.pl.sqd;return {joined:s===o,lead:s.leader&&s.leader.bot,oldLead:old.leader&&old.leader.bot,n:s.members.length}}''')
+      const s=MX.pl.sqd;return {joined:s!==old&&s.team===0,lead:s.leader&&s.leader.bot,oldLead:old.leader&&old.leader.bot,n:s.members.length}}''')
     chk(r['joined'] and r['lead'], 'UNIRSE: el jugador entra en la escuadra amiga más cercana y sigue a su líder')
     chk(r['oldLead'], 'su antigua escuadra sigue con un líder bot')
     r = ev('''()=>{MX.SQ.cmd('leave',true);const s=MX.pl.sqd;return {n:s.members.length,lead:s.playerLead}}''')
     chk(r['n'] == 1 and r['lead'], 'POR LIBRE: el jugador forma su propia escuadra de 1')
     # fusión: una escuadra que se queda en 1 miembro se une a otra
-    r = ev('''()=>{const s=MX.SQ.list.find(q=>q.team===0&&q.members.length===2&&!q.members.includes(MX.pl));if(!s)return {skip:true};const m=s.members[1],left=s.members[0];const o=MX.SQ.list.find(q=>q.team===0&&q!==s&&!q.members.includes(MX.pl)&&q.leader);
-      o.members.push(m);s.members=s.members.filter(x=>x!==m);m.sqd=o;m.sq=o.id;for(let i=0;i<60*12;i++){__noZ();__only(0)();update(1/60)}return {merged:left&&left.sqd!==s,size:left&&left.sqd.members.length}}''')
+    r = ev('''()=>{const s=MX.SQ.list.find(q=>q.team===0&&q.members.length===3&&!q.members.includes(MX.pl));if(!s)return {skip:true};const m=s.members[1],m2=s.members[2],left=s.members[0];const o=MX.SQ.list.find(q=>q.team===0&&q!==s&&!q.members.includes(MX.pl)&&q.leader);
+      o.members.push(m,m2);s.members=s.members.filter(x=>x!==m&&x!==m2);m.sqd=o;m.sq=o.id;m2.sqd=o;m2.sq=o.id;for(let i=0;i<60*12;i++){__noZ();__only(0)();update(1/60)}return {merged:left&&left.sqd!==s,size:left&&left.sqd.members.length}}''')
     print('fusión:', r)
     chk(r.get('merged'), 'una escuadra que se queda con 1 miembro se une a otra de su facción')
     # supresión

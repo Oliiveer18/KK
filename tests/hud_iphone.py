@@ -8,11 +8,11 @@ bad = 0
 def chk(c, m):
     global bad
     print(('OK  ' if c else 'FALLO ') + m); bad += 0 if c else 1
-IDS = ['miniMap', 'domScore', 'sqToast', 'cfgBtn', 'fps', 'invBtn', 'sqPanel', 'capBar', 'ammo', 'wname', 'gren', 'dash', 'rl']
+IDS = ['miniMap', 'domScore', 'sqToast', 'cfgBtn', 'fps', 'invBtn', 'sqPanel', 'capBar', 'ammo', 'wname', 'gren', 'dash', 'rl', 'ecoChip']
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     ctx = b.new_context(**p.devices['iPhone 13 landscape']); pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
-    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
+    pg.goto('file://' + os.path.abspath('index.html') + '?mapa=6&escala=.75'); pg.wait_for_timeout(1000); ev('begin()'); pg.wait_for_timeout(500)
     ev('''()=>{const o=MX.SQ.objs.find(q=>q.code==='A');MX.pl.inv=1e9;MX.pl.p.set(o.x+2,0,o.z);P.pos.set(o.x+2,0,o.z);MX.SQ.toast('Orden: Mantener posición');MX.SQ.expandT=-99}''')
     pg.wait_for_function('()=>getComputedStyle(document.getElementById("capBar")).display!=="none"&&getComputedStyle(document.getElementById("sqPanel")).display!=="none"', timeout=10000); pg.wait_for_timeout(300)
     r = ev('''(ids)=>{const B=[];for(const id of ids){const e=document.getElementById(id);if(!e||getComputedStyle(e).display==='none'||e.hidden)continue;const q=e.getBoundingClientRect();if(q.width<2||q.height<2)continue;B.push({id,x0:q.left,y0:q.top,x1:q.right,y1:q.bottom})}
