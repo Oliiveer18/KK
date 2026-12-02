@@ -111,6 +111,7 @@ const INVENTARIO = (() => {
     openButton.hidden = false;
   }
   function death(e) {
+    if (MX.liga) return;                                                        /* liga 5 vs 5: no se suelta la mochila (no hay nada que recoger) */
     if (!e.bag || !count(e.bag)) return;
     const marker = OBJ.pickup('pack1',e.p.x,e.p.z);
     marker.stock = e.bag;
@@ -125,6 +126,7 @@ const INVENTARIO = (() => {
   }
   function reachable(e,s) { return !s.dead && distance(e,s)<=2.1 && MX.reachSupply(e,s); }
   function sources(e) {
+    if (MX.liga) return [];                                                     /* liga 5 vs 5: no se registran contenedores ni se recoge nada */
     return [...containers,...OBJ.pickups].filter(s => reachable(e,s));
   }
   function stock(s) {

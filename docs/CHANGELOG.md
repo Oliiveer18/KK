@@ -1,5 +1,11 @@
 # Changelog
 
+## Liga: mapa más grande, IA profesional y niveles (02-12)
+- Mapa de dominio a 150 × 90 m con rutas de flanqueo, miradores de tirador y más edificios con interior; sin puestos de curación ni objetos que recoger en la liga.
+- IA del 5 contra 5 por clase (tirador a su mirador, flanqueador por la ruta lateral, apoyo fija, médico a los heridos) y en equipo (reunión antes de atacar, repliegue en inferioridad, cobrarse la baja, asomarse y cubrirse, granadas y humo).
+- Niveles 1–50: bots según la división y con más criterio táctico al subir; tu nivel desbloquea opciones (clase propia, 8.ª plaza, plan con flanco y mirador, color del club, líder inspirador), nunca más vida ni daño.
+- Bajas y muertes totales de cada equipo en la clasificación, el calendario y el resultado. Test `tests/liga_pro.py`.
+
 ## Liga 5 vs 5: modo oficial sin conexión (02-12)
 - Mapa nuevo de dominio M3 (110 × 70 m, simétrico): bases azul y roja, puntos A, B y C, tres carriles con carácter distinto y líneas de cobertura con huecos. Partida suelta con `?mapa=7`.
 - Modo 5 contra 5 sin zombis, meta 200, sin empates; los grupos van a A, B o C según el plan y el mando de cada equipo reparte y recupera puntos.

@@ -742,6 +742,24 @@ function steerPath(e) {
   if (RUTA2 && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) > 2.5) { e.needPath = true; e.path = null; return 'wait'; }   // se acabó la ruta reutilizada pero el destino real está más allá
   return 'arrived';
 }
+/* liga 5 vs 5: decisiones de combate según el nivel del bot (iq 0–1) */
+function ligaThink(e) {
+  const iq = e.prof.iq || .3;
+  if (e.repoT && M.t - e.repoT < .6 && e.st === 'fight' && e.vis) {                  // tras una baja cambia de sitio: no se queda donde le han visto disparar
+    const cp = coverPoint(e, e.tgt.p.x, e.tgt.p.z); e.repoT = 0;
+    if (cp && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) > 2.5 && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) < 9 && rnd() < .4 + iq * .6) { e.st = 'cover'; e.coverStart = M.t - 6; e.coverPt = cp; setGoal(e, cp.x, cp.z); }
+  }
+  if (e.wantThrow || e.gCd > 0 || M.t - (e.ligaNadeT || -99) < 9) return;
+  const m = e.sqd && e.sqd.mission;
+  if (m && m.type === 'attack' && e.gCount > 0 && MX.SQ) {                            // granada al punto que se ataca si hay defensores dentro
+    const o = MX.SQ.objs.find(q => q.x === m.x && q.z === m.z), d = o ? Math.hypot(o.x - e.p.x, o.z - e.p.z) : 99;
+    const foes = o && o.n ? o.n.reduce((a, c, t) => a + (t !== e.team ? c : 0), 0) : 0;
+    if (foes > 0 && d > 9 && d < 19 && rnd() < iq * .35) { e.wantThrow = 'frag'; e.throwT = 0; e.ls.x = o.x; e.ls.z = o.z; e.ligaNadeT = M.t; return; }
+  }
+  if (e.sCount > 0 && e.supp > .5 && !e.cover && rnd() < iq * .25) {                // suprimido al descubierto: humo entre él y quien le dispara
+    const t2 = e.vis ? e.tgt.p : e.suppFrom; if (t2) { e.wantThrow = 'smoke'; e.throwT = 0; e.ls.x = (e.p.x + t2.x) / 2; e.ls.z = (e.p.z + t2.z) / 2; e.ligaNadeT = M.t; }
+  }
+}
 function think(e) {
   const df = DIFFS[M.diff];
   let cv = null, bd = 9;                                                             // cobertura baja pegada (se dispara por encima, como el jugador)
@@ -789,6 +807,7 @@ function think(e) {
   /* granadas: frag al rival a 5,6–8,6 m (cae a 7 m fijos); humo hacia la amenaza al retirarse */
   if (!e.wantThrow && e.reloadT < 0) {
     if (e.vis && e.st !== 'cover' && e.gCount > 0 && e.gCd <= 0 && e.dT > 5.6 && e.dT < 8.6 && e.reactT > (e.reactNeed || df.react) && rnd() < .5) { e.wantThrow = 'frag'; e.throwT = 0; }
+    if (MX.liga && e.prof) ligaThink(e);                                                /* liga: granada al punto defendido, humo para cruzar, recolocarse tras una baja */
     else if (e.st === 'cover' && e.sCount > 0 && e.sCd <= 0 && (e.vis || M.t - e.lastHurt < 2) && rnd() < .5) { e.wantThrow = 'smoke'; e.throwT = 0; }
   }
 }
@@ -846,6 +865,7 @@ function aimFire(e, dt) {
   if (e.reactT < (e.reactNeed || df.react) || d > e.maxEng || Math.abs(angDiff(e.yaw, clean)) > thr) return;
   if (w.launch && (d < 9.5 || d > 19.5)) return;
   if (e.fireCd > 0 || e.pause > 0 || e.ammo <= 0) return;
+  if (MX.liga && e.hide) return;                                                     /* liga: a cubierto no dispara (se asoma para hacerlo) */
   if (e.cover && isParapet(e.cover) && e.crouch > .5) return;                     // tras el parapeto se dispara de pie
   shoot(e);
 }
@@ -901,6 +921,9 @@ function moveBot(e, dt) {
       e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = rr(.8, 2.2); e.strafeDir = rnd() < .5 ? -1 : 1; }
       let lx = uz * e.strafeDir, lz = -ux * e.strafeDir; if (!navAt(e.p.x + lx, e.p.z + lz)) { e.strafeDir *= -1; lx = -lx; lz = -lz; }
       dx = lx; dz = lz; const stay = e.cover && (e.hp < 80 || tac); spd = stay ? 0 : tac ? 1.8 : 3; if (e.cover && (e.hp < 80 || e.w.sid === 'F2' || tac)) crT = 1; if (tac && e.supp > .3) crT = 1;
+      if (MX.liga && e.prof && e.cover && !isParapet(e.cover)) {                        /* liga: se asoma, dispara y vuelve a cubrirse; cuanto más nivel, menos tiempo expuesto */
+        const iq = e.prof.iq || .3; e.pkT = (e.pkT || 0) - dt; if (e.pkT <= 0) { e.hide = !e.hide; e.pkT = e.hide ? rr(.45, .9) * (1.3 - iq * .5) : rr(.9, 1.7) * (.75 + iq * .45); }
+        spd = 0; crT = e.hide ? 1 : 0; } else e.hide = false;
       /* NADIE SE QUEDA CLAVADO COMO UNA TORRETA: tras unos segundos quieto tras una cobertura con el enemigo a la vista, REPOSICIONA (sale de lado, rodeando, y vuelve a cubrirse en otro sitio); en cuerpo a cuerpo (< 5 m) el
          plazo es de ~1,5 s (a 2 m un bot parado, agachado, disparando era un blanco fácil y una estatua). Los francotiradores (F2) y los heridos de gravedad (< 40) se quedan: su papel es aguantar. */
       if (stay && e.w.sid !== 'F2' && e.hp >= 40) {
@@ -1096,7 +1119,7 @@ function kill(v, killer, dx, dz) {
   v.dead = true; v.deaths++; v.hp = 0; v.tgp.hp = 0; if (MX.SQ && MX.campaign) MX.SQ.onDeath(v); v.respT = (MX.campaign && MX.SQ && MX.SQ.respawnTime(v)) || RESPAWN + (v.isPlayer ? 0 : rnd() * .8); v.respMax = v.respT; v.inv = 0;   // campaña: la reaparición depende de los objetivos comunes que tiene la facción
   if (MX.campaign) INVENTARIO.death(v);
   addFeed(killer && killer !== v ? killer : null, v, wasDown && killer && killer !== v && killer.team !== v.team && v.lastSrc ? v.lastSrc + ' · remate' : v.lastSrc);
-  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; killer.lastKillT = M.t; M.score[killer.team]++; if (MX.campaign && MX.SQ && killer.team >= 0 && v.team >= 0) MX.SQ.score[killer.team]++;   /* campaña: +1 punto por baja a un rival (los infectados no cuentan: no son ents) */ if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
+  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; if (MX.liga && killer.prof) killer.repoT = M.t; killer.lastKillT = M.t; M.score[killer.team]++; if (MX.campaign && MX.SQ && killer.team >= 0 && v.team >= 0) MX.SQ.score[killer.team]++;   /* campaña: +1 punto por baja a un rival (los infectados no cuentan: no son ents) */ if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
   for (let i = 0; i < 8; i++) spawn('red', _kp.set(v.p.x, .9, v.p.z), _kv.set((Math.random() - .5) * 4 + dx * 2, 1 + Math.random() * 3, (Math.random() - .5) * 4 + dz * 2), .5, .04, .04, .04, true, 8);
   if (v.isPlayer) { P.dead = true; if (!corpseP) playerCorpse(dx, dz); for (const m of playerBodyMeshes) m.visible = false; weapon.visible = false; handMag.visible = false; flashMesh.visible = false; W.flash = 0; P.vel.set(0, 0, 0); rumble(200, .8, .6); }
   else { if (wasDown) v.deadT = .55; else bake(v, dx, dz); v.ring.visible = false; v.flash.visible = false; v.wantThrow = null; }

@@ -38,7 +38,7 @@ with sync_playwright() as p:
       weap:E.filter(e=>e.prof).every(e=>e.w.sid==={asalto:'E2',fusilero:'F1',medico:'S1',apoyo:'H1',flanqueador:'S2',tirador:'F2'}[e.prof.role]&&e.cls==={asalto:'asa',fusilero:'fus',medico:'med',apoyo:'apo',flanqueador:'fla',tirador:'fra'}[e.prof.role])}}''', plan)
     print(r)
     chk(r['n'] == [5, 5] and r['objs'] == 'ABC' and r['zom'] == 0 and r['meta'] == 200, '5 contra 5, puntos A B C, sin zombis, meta 200')
-    chk(abs(r['half'][0] - 54.4) < .1 and abs(r['half'][1] - 34.4) < .1, 'mapa de 110 × 70 m')
+    chk(abs(r['half'][0] - 74.4) < .1 and abs(r['half'][1] - 44.4) < .1, 'mapa de 150 × 90 m')
     chk(r['prof'] == 9 and r['weap'], 'los 9 bots salen con su ficha, la clase y el arma de su rol')
     chk(r['taskA'] == 'A' and r['taskC'] == 'C', 'tus bots siguen el plan (A y C)')
     # 5. ganar y cerrar el partido

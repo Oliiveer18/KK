@@ -379,61 +379,69 @@ MAPA.data.M2 = function () {
   return D;
 };
 
-/* ===================== DOMINIO 5 vs 5 (M3, 110 × 70 m; modo Liga) =====================
+/* ===================== DOMINIO 5 vs 5 (M3, 150 × 90 m; modo Liga) =====================
    Dos bases (Azul al oeste, Rojo al este) y tres puntos: A junto a la base azul, B en el centro, C junto a la roja. Simetría de giro de 180° (D.sym = 2):
-   se diseña la mitad oeste y se copia girada, así ningún bando tiene ventaja. Tres carriles con carácter distinto: el norte empieza como avenida larga
-   (fusiles) y acaba entre casas y tiendas (cerca), el sur al revés; el centro es mixto. Cobertura cada pocos metros: siempre hay dónde cubrirse. */
+   se diseña la mitad oeste y se copia girada, así ningún bando tiene ventaja.
+   Carriles: norte (avenida larga para fusiles, con un callejón trasero de flanqueo), centro (plazas A/B/C y un patio con puertas entre A y B) y sur
+   (casas, tienda, farmacia y clínica con interior; callejón trasero). Miradores de tirador con vista a un punto y retirada a cubierto.
+   Para la IA: D.info.perches (miradores por equipo), D.info.flanks (rutas de flanqueo por equipo) y D.info.doms (puntos). */
 MAPA.data.M3 = function () {
-  const rng = (a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(20261202);
-  const half = 55, HZ = 35, H = Math.PI / 2;
-  const D = { half, halfZ: HZ, ground: 'grass', roads: [], surfaces: [], lots: [], refuges: [], buildings: [], objects: [], rails: [], hot: [], occ: [], trees: [], sym: 2, info: { roads: [], places: [], blocks: [], zones: [], nodes: [], doms: [] } };
+  const rng = (a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(20261203);
+  const half = 75, HZ = 45, H = Math.PI / 2;
+  const D = { half, halfZ: HZ, ground: 'grass', roads: [], surfaces: [], lots: [], refuges: [], buildings: [], objects: [], rails: [], hot: [], occ: [], trees: [], sym: 2, info: { roads: [], places: [], blocks: [], zones: [], nodes: [], perches: [], flanks: [] } };
   const R = COMP.rot, put = (t, x, z, g, o) => COMP.put(D, t, x, z, g || 0, o, .12);
   const surf = (t, x, z, w, d) => { for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.surfaces.push({ t, x: a, z: b, w, d }); } };
-  D.RI = MAPA.roadIndex(D.roads);
-  /* calles: avenida norte (oeste) → girada, avenida sur (este) */
-  D.roads.push({ axis: 'x', c: -26, a0: -55, a1: -6, w: 8 }, { axis: 'x', c: 26, a0: 6, a1: 55, w: 8 }); D.RI = MAPA.roadIndex(D.roads);
-  /* bases (refugios sin muros: muro bajo a los lados y al fondo, salida al este) */
-  D.refuges.push({ fac: 0, x: -49, z: 0, w: 10, d: 18, face: 'e', gate: 8, noWalls: true }, { fac: 1, x: 49, z: 0, w: 10, d: 18, face: 'w', gate: 8, noWalls: true });
-  for (const z of [-7.6, -4.4, -1.2, 2, 5.2, 8.4].filter(z => Math.abs(z) > 3)) put('wallLow1', -54.3, z, H, { fac: 0 });
-  for (const x of [-52.4, -49.2, -46]) { put('wallLow1', x, -9.3, 0, { fac: 0 }); put('wallLow1', x, 9.3, 0, { fac: 0 }); }
-  for (const z of [-6.5, 6.5]) COMP.nest(D, { x: -41.5, z, face: 'e' });
-  COMP.reserve(D, -49, 0, 5.5, 9.6, 'refugio');
+  const both = (f, x, z, ...a) => { for (const k of [0, 2]) { const [px, pz] = R(k, x, z); f(k ? 1 : 0, px, pz, ...a); } };   // anota algo para cada equipo (el del este, girado)
+  /* calles: avenida norte (mitad oeste) → girada, avenida sur (mitad este) */
+  D.roads.push({ axis: 'x', c: -32, a0: -75, a1: -8, w: 8 }, { axis: 'x', c: 32, a0: 8, a1: 75, w: 8 }); D.RI = MAPA.roadIndex(D.roads);
+  /* bases */
+  D.refuges.push({ fac: 0, x: -67, z: 0, w: 10, d: 18, face: 'e', gate: 8, noWalls: true }, { fac: 1, x: 67, z: 0, w: 10, d: 18, face: 'w', gate: 8, noWalls: true });
+  for (const z of [-7.6, -4.4, 5.2, 8.4]) put('wallLow1', -72.3, z, H, { fac: 0 });
+  for (const x of [-70.4, -67.2, -64]) { put('wallLow1', x, -9.3, 0, { fac: 0 }); put('wallLow1', x, 9.3, 0, { fac: 0 }); }
+  for (const z of [-6.5, 6.5]) COMP.nest(D, { x: -59.5, z, face: 'e' });
+  COMP.reserve(D, -67, 0, 5.5, 9.6, 'refugio');
   /* puntos de dominio */
-  const doms = [['A', 'Plaza de la fuente', -27, -2], ['B', 'Cruce central', 0, 0], ['C', 'Plaza de la fuente', 27, 2]];
-  for (const [code, name, x, z] of doms) { D.info.places.push({ id: 'DOM', code, name: code + ' · ' + name + (code === 'A' ? ' (oeste)' : code === 'C' ? ' (este)' : ''), x, z, fac: -1 }); D.hot.push([x, z]); }
-  surf('cobble', -27, -2, 18, 16); surf('concrete', 0, 0, 22, 18);
+  for (const [code, name, x, z] of [['A', 'Plaza de la fuente', -38, -4], ['B', 'Cruce central', 0, 0], ['C', 'Plaza de la fuente', 38, 4]]) { D.info.places.push({ id: 'DOM', code, name: code + ' · ' + name + (code === 'A' ? ' (oeste)' : code === 'C' ? ' (este)' : ''), x, z, fac: -1 }); D.hot.push([x, z]); }
+  surf('cobble', -38, -4, 20, 18); surf('concrete', 0, 0, 24, 20);
   /* A: plaza con fuente (quiosco), bancos, jardineras y sacos: se defiende desde varios lados */
-  put('kiosk', -27, -2); put('planter', -32, -6); put('planter', -22, 2, H); put('bench', -31, 3); put('bench', -23, -7);
-  COMP.nest(D, { x: -34, z: 3, face: 'e' }); put('barrier', -20.5, -6, H); put('crate', -21, 3.5); put('sandbags', -27, 5.5);
-  /* B: cruce con un autobús de cajas en el centro (cobertura alta), coches cruzados y barreras: tres entradas */
-  put('palletBoxes', 0, -1.2); put('palletBoxes', 0, 1.2); put('cage', -1.4, 0, H); put('car', -6, -5, H); put('barrier', 5, -4); put('crateS', 3.5, 4); put('blocks', -4, 5); put('busStop', 0, -8.5);
-  /* carril norte, mitad oeste: avenida larga con coches y poca cobertura (tiradores); al girar, el carril sur del este */
-  for (const [x, lane] of [[-46, -1], [-36, 1], [-24, -1], [-13, 1]]) put('car', x, -26 + lane * 1.9, 0);
-  for (const x of [-41, -30, -18, -8]) put(rng() < .5 ? 'sandbags' : 'barrier', x, -21.2, 0);
-  for (const x of [-44, -33, -19, -6]) put(rng() < .5 ? 'dumpster' : 'crate', x, -31.2, 0);
-  /* carril sur, mitad oeste: casas y tiendas con interior (combate cerrado); entradas hacia el centro; al girar, el carril norte del este */
-  COMP.building(D, { kind: 'house', x: -40, z: 26, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'mini', x: -24.5, z: 26.5, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'pharm', x: -8.6, z: 26.5, rot: Math.PI, pad: .3 });
-  for (const [x, z, t] of [[-32.3, 20, 'crate'], [-16.8, 20.5, 'barrel'], [-47, 19, 'pallet'], [-2.5, 19.5, 'dumpster'], [-32.2, 31, 'wheelie'], [-16.6, 31.5, 'crateS']]) put(t, x, z);
-  /* centro: muros de patio y vallas que parten las líneas de tiro largas */
-  for (const [x, z, g] of [[-14, -12, 0], [-14, 12, 0], [-38, -13, 0], [-38, 13, 0]]) put('wall1', x, z, g);
-  for (const [x, z] of [[-11.8, -12], [-16.2, -12], [-11.8, 12], [-16.2, 12]]) put('fence', x + (x < -14 ? -1.1 : 1.1), z, 0);
-  /* líneas de cobertura con huecos (se avanza a saltos): tapias entre la avenida y el centro, setos de valla entre el centro y las casas */
-  for (let x = -50.4, i = 0; x < -4; x += 3.2, i++) if (i % 3 !== 2) put(i % 4 === 0 ? 'wallLow1' : 'wall1', x, -16.5, 0);
-  for (let x = -49.2, i = 0; x < -4; x += 2.2, i++) if (i % 4 !== 3) put('fence', x, 17, 0);
-  for (const [x, z, t, g] of [[-37, -5, 'sandbags', H], [-37, 6, 'sandbags', H], [-15, -5, 'blocks', H], [-15, 5, 'barrier', H], [-44, -14, 'car', 0], [-21, -13, 'dumpster', 0], [-8, -13.5, 'palletBoxes', 0],
-    [-44, 13.5, 'palletBoxes', 0], [-30, 13, 'car', 0], [-19, 14, 'crate', 0], [-6, 13.5, 'dumpster', 0], [-50, -20, 'crate', 0], [-26, -20, 'blocks', 0], [-50, 21, 'sandbags', 0]]) put(t, x, z, g);
+  put('kiosk', -38, -4); put('planter', -44, -9); put('planter', -32, 1, H); put('bench', -43, 2); put('bench', -33, -10);
+  COMP.nest(D, { x: -46, z: 2, face: 'e' }); put('barrier', -30.5, -9, H); put('crate', -31, 3.5); put('sandbags', -38, 5.5);
+  /* B: palés y jaula en el centro (cobertura alta), coche cruzado y barreras: tres entradas */
+  put('palletBoxes', 0, -1.2); put('palletBoxes', 0, 1.2); put('cage', -1.4, 0, H); put('car', -7, -6, H); put('barrier', 6, -5); put('crateS', 4, 5); put('blocks', -5, 6); put('busStop', 0, -9.5);
+  /* carril norte (mitad oeste): avenida larga con coches y poca cobertura (tiradores) */
+  for (const [x, lane] of [[-64, -1], [-52, 1], [-40, -1], [-28, 1], [-17, -1]]) put('car', x, -32 + lane * 1.9, 0);
+  for (const x of [-58, -46, -33, -21, -12]) put(rng() < .5 ? 'sandbags' : 'barrier', x, -27.2, 0);
+  for (const x of [-61, -49, -36, -24, -13]) put(rng() < .5 ? 'dumpster' : 'crate', x, -37.2, 0);
+  /* callejón de flanqueo detrás de la avenida norte (z ≈ −41): vallas y contenedores que lo esconden */
+  for (let x = -70, i = 0; x < -6; x += 2.2, i++) if (i % 6 !== 5) put('fence', x, -38.9, 0);
+  for (const x of [-56, -40, -22]) put('dumpster', x, -42.5, 0);
+  /* carril sur (mitad oeste): casas y tiendas con interior (combate cerrado), entradas hacia el centro; callejón trasero */
+  COMP.building(D, { kind: 'house', x: -60, z: 33, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'mini', x: -45, z: 33.5, rot: Math.PI, pad: .6 });
+  COMP.building(D, { kind: 'pharm', x: -30, z: 33.5, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'clinic', x: -12.5, z: 34.5, rot: Math.PI, pad: .4 });
+  for (const [x, z, t] of [[-52.5, 27, 'crate'], [-37.5, 27, 'barrel'], [-67, 26, 'pallet'], [-22, 27.5, 'dumpster'], [-52.5, 40, 'wheelie'], [-37.5, 40.5, 'crateS'], [-4, 27, 'palletBoxes']]) put(t, x, z);
+  /* centro: tapias con huecos entre la avenida y el centro; patio con puertas entre A y B (ruta interior); setos de valla hacia las casas */
+  for (let x = -70.4, i = 0; x < -6; x += 3.2, i++) if (i % 3 !== 2) put(i % 4 === 0 ? 'wallLow1' : 'wall1', x, -21.5, 0);
+  for (const [x, z, g] of [[-22.6, 7, 0], [-16.2, 7, 0], [-22.6, 17, 0], [-16.2, 17, 0], [-25.5, 10.2, H], [-25.5, 13.8, H], [-13.3, 10.2, H], [-13.3, 13.8, H]]) put('wall1', x, z, g);   // patio 12 × 10 con 4 puertas
+  for (let x = -69, i = 0; x < -6; x += 2.2, i++) if (i % 4 !== 3 && (x < -27 || x > -12)) put('fence', x, 22, 0);
+  for (const [x, z, t, g] of [[-50, -6, 'sandbags', H], [-50, 7, 'sandbags', H], [-24, -7, 'blocks', H], [-24, -1, 'barrier', H], [-62, -18, 'car', 0], [-31, -17, 'dumpster', 0], [-10, -16.5, 'palletBoxes', 0],
+    [-58, 18, 'palletBoxes', 0], [-42, 17, 'car', 0], [-28, 19, 'crate', 0], [-8, 17.5, 'dumpster', 0], [-19, 12, 'crate', 0]]) put(t, x, z, g);
+  /* miradores de tirador (2 por equipo): muro bajo + sacos, con vista a un punto y salida hacia atrás */
+  const perch = (x, z, face, lx, lz) => { COMP.nest(D, { x, z, face }); both((team, px, pz) => { const [qx, qz] = team ? R(2, lx, lz) : [lx, lz]; D.info.perches.push({ team, x: px, z: pz, lx: qx, lz: qz }); }, x, z); };
+  perch(-54, -25, 's', -38, -4); perch(-20, -25, 's', 0, 0);
+  /* rutas de flanqueo por equipo (las del Rojo, giradas): callejón norte hacia B y patio interior hacia B */
+  for (const path of [[[-60, -41], [-30, -41], [-8, -41], [-4, -14]], [[-48, 12], [-25, 12], [-19, 12], [-12, 12], [-6, 6]]]) for (const k of [0, 2]) D.info.flanks.push({ team: k ? 1 : 0, path: path.map(([x, z]) => R(k, x, z)) });
   /* cobertura garantizada (mitad oeste; se copia): nadie a más de 4,5 m de algo sólido tras lo que cubrirse */
   const COV = ['sandbags', 'barrier', 'palletBoxes', 'blocks', 'dumpster', 'crate', 'wallLow1', 'car', 'sandbags', 'palletBoxes'];
   const isCov = o => !/^(reserva|refugio)$/.test(o.t) && (o.hx > .3 || o.hz > .3);
   const covNear = (x, z, r) => D.occ.some(o => isCov(o) && Math.max(Math.abs(o.x - x) - o.hx, 0) ** 2 + Math.max(Math.abs(o.z - z) - o.hz, 0) ** 2 < r * r);
   const free = (x, z, m) => D.occ.every(o => Math.abs(o.x - x) > o.hx + m || Math.abs(o.z - z) > o.hz + m);
-  const cells = []; for (let x = -53; x < 0; x += 4) for (let z = -33; z <= 33; z += 4) cells.push([x, z]);
+  const cells = []; for (let x = -73; x < 0; x += 4) for (let z = -43; z <= 43; z += 4) cells.push([x, z]);
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
-  for (const [x, z] of cells) { if (!free(x, z, .4) || Math.abs(x + 49) < 7 && Math.abs(z) < 11 || covNear(x, z, 4.5)) continue;
-    for (let r = 0; r <= 3; r += 1) { const a = rng() * 6.28, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (Math.abs(px) < half - 2 && Math.abs(pz) < HZ - 2 && free(px, pz, 1) && Math.abs(pz + 26) > 4.5 && Math.abs(px) > .5 && put(COV[Math.floor(rng() * COV.length)], px, pz, rng() < .5 ? 0 : H)) break; } }
+  for (const [x, z] of cells) { if (!free(x, z, .4) || Math.abs(x + 67) < 7 && Math.abs(z) < 11 || covNear(x, z, 4.5)) continue;
+    for (let r = 0; r <= 3; r += 1) { const a = rng() * 6.28, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (Math.abs(px) < half - 2 && Math.abs(pz) < HZ - 2 && free(px, pz, 1) && Math.abs(pz + 32) > 4.5 && Math.abs(px) > .5 && put(COV[Math.floor(rng() * COV.length)], px, pz, rng() < .5 ? 0 : H)) break; } }
   /* árboles en los bordes */
-  for (const [x, z] of [[-52, -33], [-30, -33.5], [-8, -33.5], [-53, 33], [-1, 33.5]]) for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.trees.push([a, b, 1]); }
-  D.info.zones.push({ name: 'Base Azul', x0: -55, z0: -9, x1: -43, z1: 9 }, { name: 'Base Roja', x0: 43, z0: -9, x1: 55, z1: 9 });
+  for (const [x, z] of [[-72, -44], [-46, -44.5], [-20, -44.5], [-73, 43], [-3, 44]]) for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.trees.push([a, b, 1]); }
+  D.info.zones.push({ name: 'Base Azul', x0: -73, z0: -9, x1: -61, z1: 9 }, { name: 'Base Roja', x0: 61, z0: -9, x1: 73, z1: 9 });
   delete D.sym;
   return D;
 };

@@ -66,6 +66,7 @@ function setPlayerClass(key, pad) {
   const pl = MX.pl; if (!pl || pl.dead) return; pl.cls = key; const c = CLS[key]; applyKit(pl); MX.plWant = MX.WI[c.sid];
   if (pad) pad.flash = .6; toast('Clase: ' + c.name + ' · ' + c.role);
 }
+MX.setPlayerClass = setPlayerClass;
 const sqOnRespawn = SQ.onRespawn;
 function sqOnRespawn2(e) {
   const pad = padOf(e); if (pad && dist(pad, e.p) < 22) { e.clsWait = { t: M.t, x: pad.x, z: pad.z, pad, at: -1, fx: e.yaw }; MX.setWeapon(e, MX.WI.F1); } else { e.clsWait = null; MX.setWeapon(e, MX.WI[MX.classOf(e).sid]); applyKit(e); }
@@ -170,7 +171,7 @@ function stTex() {
   x.fillStyle = '#fff'; x.fillRect(54, 30, 20, 68); x.fillRect(30, 54, 68, 20); const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return (ST.tex = t);
 }
 function stBuild() {
-  for (const q of ST.list) { scene.remove(q.m); q.m.material.dispose(); } ST.list = []; ST.key = MAPA.built || null; if (!MX.campaign || !ST.key) return;
+  for (const q of ST.list) { scene.remove(q.m); q.m.material.dispose(); } ST.list = []; ST.key = MAPA.built || null; if (!MX.campaign || MX.liga || !ST.key) return;   /* liga 5 vs 5: sin puestos de curación */
   const cots = props.filter(p => p.type === 'cot' && !p.dead), used = new Array(cots.length).fill(false), GP = ST.geo || (ST.geo = new THREE.PlaneGeometry(1, 1));
   for (let i = 0; i < cots.length; i++) { if (used[i]) continue; const g = [cots[i]]; used[i] = true;                    // grupos: camillas a < 9 m una de otra (en cadena)
     for (let k = 0; k < g.length; k++) for (let j = 0; j < cots.length; j++) if (!used[j] && dist(g[k], cots[j]) < 9) { used[j] = true; g.push(cots[j]); }

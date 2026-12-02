@@ -12,6 +12,7 @@ MX.LG = LG;
 /* ---------- botín de los caídos ---------- */
 const death0 = INVENTARIO.death;
 INVENTARIO.death = function (e) {
+  if (MX.liga) return death0.apply(this, arguments);                               /* liga 5 vs 5: sin botín de los caídos */
   const mats = e.mat && ECO.load(e) ? Object.assign({}, e.mat) : null; if (e.mat) e.mat = null;
   const n0 = OBJ.pickups.length; death0.apply(this, arguments);
   if (!mats) return; let k = OBJ.pickups.length > n0 ? OBJ.pickups[OBJ.pickups.length - 1] : null; if (!k || k.ownerId !== e.id) { k = OBJ.pickup('pack1', e.p.x, e.p.z); if (!k) return; k.stock = {}; k.ownerId = e.id; }

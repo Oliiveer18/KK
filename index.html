@@ -5034,61 +5034,69 @@ MAPA.data.M2 = function () {
   return D;
 };
 
-/* ===================== DOMINIO 5 vs 5 (M3, 110 × 70 m; modo Liga) =====================
+/* ===================== DOMINIO 5 vs 5 (M3, 150 × 90 m; modo Liga) =====================
    Dos bases (Azul al oeste, Rojo al este) y tres puntos: A junto a la base azul, B en el centro, C junto a la roja. Simetría de giro de 180° (D.sym = 2):
-   se diseña la mitad oeste y se copia girada, así ningún bando tiene ventaja. Tres carriles con carácter distinto: el norte empieza como avenida larga
-   (fusiles) y acaba entre casas y tiendas (cerca), el sur al revés; el centro es mixto. Cobertura cada pocos metros: siempre hay dónde cubrirse. */
+   se diseña la mitad oeste y se copia girada, así ningún bando tiene ventaja.
+   Carriles: norte (avenida larga para fusiles, con un callejón trasero de flanqueo), centro (plazas A/B/C y un patio con puertas entre A y B) y sur
+   (casas, tienda, farmacia y clínica con interior; callejón trasero). Miradores de tirador con vista a un punto y retirada a cubierto.
+   Para la IA: D.info.perches (miradores por equipo), D.info.flanks (rutas de flanqueo por equipo) y D.info.doms (puntos). */
 MAPA.data.M3 = function () {
-  const rng = (a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(20261202);
-  const half = 55, HZ = 35, H = Math.PI / 2;
-  const D = { half, halfZ: HZ, ground: 'grass', roads: [], surfaces: [], lots: [], refuges: [], buildings: [], objects: [], rails: [], hot: [], occ: [], trees: [], sym: 2, info: { roads: [], places: [], blocks: [], zones: [], nodes: [], doms: [] } };
+  const rng = (a => () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(20261203);
+  const half = 75, HZ = 45, H = Math.PI / 2;
+  const D = { half, halfZ: HZ, ground: 'grass', roads: [], surfaces: [], lots: [], refuges: [], buildings: [], objects: [], rails: [], hot: [], occ: [], trees: [], sym: 2, info: { roads: [], places: [], blocks: [], zones: [], nodes: [], perches: [], flanks: [] } };
   const R = COMP.rot, put = (t, x, z, g, o) => COMP.put(D, t, x, z, g || 0, o, .12);
   const surf = (t, x, z, w, d) => { for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.surfaces.push({ t, x: a, z: b, w, d }); } };
-  D.RI = MAPA.roadIndex(D.roads);
-  /* calles: avenida norte (oeste) → girada, avenida sur (este) */
-  D.roads.push({ axis: 'x', c: -26, a0: -55, a1: -6, w: 8 }, { axis: 'x', c: 26, a0: 6, a1: 55, w: 8 }); D.RI = MAPA.roadIndex(D.roads);
-  /* bases (refugios sin muros: muro bajo a los lados y al fondo, salida al este) */
-  D.refuges.push({ fac: 0, x: -49, z: 0, w: 10, d: 18, face: 'e', gate: 8, noWalls: true }, { fac: 1, x: 49, z: 0, w: 10, d: 18, face: 'w', gate: 8, noWalls: true });
-  for (const z of [-7.6, -4.4, -1.2, 2, 5.2, 8.4].filter(z => Math.abs(z) > 3)) put('wallLow1', -54.3, z, H, { fac: 0 });
-  for (const x of [-52.4, -49.2, -46]) { put('wallLow1', x, -9.3, 0, { fac: 0 }); put('wallLow1', x, 9.3, 0, { fac: 0 }); }
-  for (const z of [-6.5, 6.5]) COMP.nest(D, { x: -41.5, z, face: 'e' });
-  COMP.reserve(D, -49, 0, 5.5, 9.6, 'refugio');
+  const both = (f, x, z, ...a) => { for (const k of [0, 2]) { const [px, pz] = R(k, x, z); f(k ? 1 : 0, px, pz, ...a); } };   // anota algo para cada equipo (el del este, girado)
+  /* calles: avenida norte (mitad oeste) → girada, avenida sur (mitad este) */
+  D.roads.push({ axis: 'x', c: -32, a0: -75, a1: -8, w: 8 }, { axis: 'x', c: 32, a0: 8, a1: 75, w: 8 }); D.RI = MAPA.roadIndex(D.roads);
+  /* bases */
+  D.refuges.push({ fac: 0, x: -67, z: 0, w: 10, d: 18, face: 'e', gate: 8, noWalls: true }, { fac: 1, x: 67, z: 0, w: 10, d: 18, face: 'w', gate: 8, noWalls: true });
+  for (const z of [-7.6, -4.4, 5.2, 8.4]) put('wallLow1', -72.3, z, H, { fac: 0 });
+  for (const x of [-70.4, -67.2, -64]) { put('wallLow1', x, -9.3, 0, { fac: 0 }); put('wallLow1', x, 9.3, 0, { fac: 0 }); }
+  for (const z of [-6.5, 6.5]) COMP.nest(D, { x: -59.5, z, face: 'e' });
+  COMP.reserve(D, -67, 0, 5.5, 9.6, 'refugio');
   /* puntos de dominio */
-  const doms = [['A', 'Plaza de la fuente', -27, -2], ['B', 'Cruce central', 0, 0], ['C', 'Plaza de la fuente', 27, 2]];
-  for (const [code, name, x, z] of doms) { D.info.places.push({ id: 'DOM', code, name: code + ' · ' + name + (code === 'A' ? ' (oeste)' : code === 'C' ? ' (este)' : ''), x, z, fac: -1 }); D.hot.push([x, z]); }
-  surf('cobble', -27, -2, 18, 16); surf('concrete', 0, 0, 22, 18);
+  for (const [code, name, x, z] of [['A', 'Plaza de la fuente', -38, -4], ['B', 'Cruce central', 0, 0], ['C', 'Plaza de la fuente', 38, 4]]) { D.info.places.push({ id: 'DOM', code, name: code + ' · ' + name + (code === 'A' ? ' (oeste)' : code === 'C' ? ' (este)' : ''), x, z, fac: -1 }); D.hot.push([x, z]); }
+  surf('cobble', -38, -4, 20, 18); surf('concrete', 0, 0, 24, 20);
   /* A: plaza con fuente (quiosco), bancos, jardineras y sacos: se defiende desde varios lados */
-  put('kiosk', -27, -2); put('planter', -32, -6); put('planter', -22, 2, H); put('bench', -31, 3); put('bench', -23, -7);
-  COMP.nest(D, { x: -34, z: 3, face: 'e' }); put('barrier', -20.5, -6, H); put('crate', -21, 3.5); put('sandbags', -27, 5.5);
-  /* B: cruce con un autobús de cajas en el centro (cobertura alta), coches cruzados y barreras: tres entradas */
-  put('palletBoxes', 0, -1.2); put('palletBoxes', 0, 1.2); put('cage', -1.4, 0, H); put('car', -6, -5, H); put('barrier', 5, -4); put('crateS', 3.5, 4); put('blocks', -4, 5); put('busStop', 0, -8.5);
-  /* carril norte, mitad oeste: avenida larga con coches y poca cobertura (tiradores); al girar, el carril sur del este */
-  for (const [x, lane] of [[-46, -1], [-36, 1], [-24, -1], [-13, 1]]) put('car', x, -26 + lane * 1.9, 0);
-  for (const x of [-41, -30, -18, -8]) put(rng() < .5 ? 'sandbags' : 'barrier', x, -21.2, 0);
-  for (const x of [-44, -33, -19, -6]) put(rng() < .5 ? 'dumpster' : 'crate', x, -31.2, 0);
-  /* carril sur, mitad oeste: casas y tiendas con interior (combate cerrado); entradas hacia el centro; al girar, el carril norte del este */
-  COMP.building(D, { kind: 'house', x: -40, z: 26, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'mini', x: -24.5, z: 26.5, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'pharm', x: -8.6, z: 26.5, rot: Math.PI, pad: .3 });
-  for (const [x, z, t] of [[-32.3, 20, 'crate'], [-16.8, 20.5, 'barrel'], [-47, 19, 'pallet'], [-2.5, 19.5, 'dumpster'], [-32.2, 31, 'wheelie'], [-16.6, 31.5, 'crateS']]) put(t, x, z);
-  /* centro: muros de patio y vallas que parten las líneas de tiro largas */
-  for (const [x, z, g] of [[-14, -12, 0], [-14, 12, 0], [-38, -13, 0], [-38, 13, 0]]) put('wall1', x, z, g);
-  for (const [x, z] of [[-11.8, -12], [-16.2, -12], [-11.8, 12], [-16.2, 12]]) put('fence', x + (x < -14 ? -1.1 : 1.1), z, 0);
-  /* líneas de cobertura con huecos (se avanza a saltos): tapias entre la avenida y el centro, setos de valla entre el centro y las casas */
-  for (let x = -50.4, i = 0; x < -4; x += 3.2, i++) if (i % 3 !== 2) put(i % 4 === 0 ? 'wallLow1' : 'wall1', x, -16.5, 0);
-  for (let x = -49.2, i = 0; x < -4; x += 2.2, i++) if (i % 4 !== 3) put('fence', x, 17, 0);
-  for (const [x, z, t, g] of [[-37, -5, 'sandbags', H], [-37, 6, 'sandbags', H], [-15, -5, 'blocks', H], [-15, 5, 'barrier', H], [-44, -14, 'car', 0], [-21, -13, 'dumpster', 0], [-8, -13.5, 'palletBoxes', 0],
-    [-44, 13.5, 'palletBoxes', 0], [-30, 13, 'car', 0], [-19, 14, 'crate', 0], [-6, 13.5, 'dumpster', 0], [-50, -20, 'crate', 0], [-26, -20, 'blocks', 0], [-50, 21, 'sandbags', 0]]) put(t, x, z, g);
+  put('kiosk', -38, -4); put('planter', -44, -9); put('planter', -32, 1, H); put('bench', -43, 2); put('bench', -33, -10);
+  COMP.nest(D, { x: -46, z: 2, face: 'e' }); put('barrier', -30.5, -9, H); put('crate', -31, 3.5); put('sandbags', -38, 5.5);
+  /* B: palés y jaula en el centro (cobertura alta), coche cruzado y barreras: tres entradas */
+  put('palletBoxes', 0, -1.2); put('palletBoxes', 0, 1.2); put('cage', -1.4, 0, H); put('car', -7, -6, H); put('barrier', 6, -5); put('crateS', 4, 5); put('blocks', -5, 6); put('busStop', 0, -9.5);
+  /* carril norte (mitad oeste): avenida larga con coches y poca cobertura (tiradores) */
+  for (const [x, lane] of [[-64, -1], [-52, 1], [-40, -1], [-28, 1], [-17, -1]]) put('car', x, -32 + lane * 1.9, 0);
+  for (const x of [-58, -46, -33, -21, -12]) put(rng() < .5 ? 'sandbags' : 'barrier', x, -27.2, 0);
+  for (const x of [-61, -49, -36, -24, -13]) put(rng() < .5 ? 'dumpster' : 'crate', x, -37.2, 0);
+  /* callejón de flanqueo detrás de la avenida norte (z ≈ −41): vallas y contenedores que lo esconden */
+  for (let x = -70, i = 0; x < -6; x += 2.2, i++) if (i % 6 !== 5) put('fence', x, -38.9, 0);
+  for (const x of [-56, -40, -22]) put('dumpster', x, -42.5, 0);
+  /* carril sur (mitad oeste): casas y tiendas con interior (combate cerrado), entradas hacia el centro; callejón trasero */
+  COMP.building(D, { kind: 'house', x: -60, z: 33, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'mini', x: -45, z: 33.5, rot: Math.PI, pad: .6 });
+  COMP.building(D, { kind: 'pharm', x: -30, z: 33.5, rot: Math.PI, pad: .6 }); COMP.building(D, { kind: 'clinic', x: -12.5, z: 34.5, rot: Math.PI, pad: .4 });
+  for (const [x, z, t] of [[-52.5, 27, 'crate'], [-37.5, 27, 'barrel'], [-67, 26, 'pallet'], [-22, 27.5, 'dumpster'], [-52.5, 40, 'wheelie'], [-37.5, 40.5, 'crateS'], [-4, 27, 'palletBoxes']]) put(t, x, z);
+  /* centro: tapias con huecos entre la avenida y el centro; patio con puertas entre A y B (ruta interior); setos de valla hacia las casas */
+  for (let x = -70.4, i = 0; x < -6; x += 3.2, i++) if (i % 3 !== 2) put(i % 4 === 0 ? 'wallLow1' : 'wall1', x, -21.5, 0);
+  for (const [x, z, g] of [[-22.6, 7, 0], [-16.2, 7, 0], [-22.6, 17, 0], [-16.2, 17, 0], [-25.5, 10.2, H], [-25.5, 13.8, H], [-13.3, 10.2, H], [-13.3, 13.8, H]]) put('wall1', x, z, g);   // patio 12 × 10 con 4 puertas
+  for (let x = -69, i = 0; x < -6; x += 2.2, i++) if (i % 4 !== 3 && (x < -27 || x > -12)) put('fence', x, 22, 0);
+  for (const [x, z, t, g] of [[-50, -6, 'sandbags', H], [-50, 7, 'sandbags', H], [-24, -7, 'blocks', H], [-24, -1, 'barrier', H], [-62, -18, 'car', 0], [-31, -17, 'dumpster', 0], [-10, -16.5, 'palletBoxes', 0],
+    [-58, 18, 'palletBoxes', 0], [-42, 17, 'car', 0], [-28, 19, 'crate', 0], [-8, 17.5, 'dumpster', 0], [-19, 12, 'crate', 0]]) put(t, x, z, g);
+  /* miradores de tirador (2 por equipo): muro bajo + sacos, con vista a un punto y salida hacia atrás */
+  const perch = (x, z, face, lx, lz) => { COMP.nest(D, { x, z, face }); both((team, px, pz) => { const [qx, qz] = team ? R(2, lx, lz) : [lx, lz]; D.info.perches.push({ team, x: px, z: pz, lx: qx, lz: qz }); }, x, z); };
+  perch(-54, -25, 's', -38, -4); perch(-20, -25, 's', 0, 0);
+  /* rutas de flanqueo por equipo (las del Rojo, giradas): callejón norte hacia B y patio interior hacia B */
+  for (const path of [[[-60, -41], [-30, -41], [-8, -41], [-4, -14]], [[-48, 12], [-25, 12], [-19, 12], [-12, 12], [-6, 6]]]) for (const k of [0, 2]) D.info.flanks.push({ team: k ? 1 : 0, path: path.map(([x, z]) => R(k, x, z)) });
   /* cobertura garantizada (mitad oeste; se copia): nadie a más de 4,5 m de algo sólido tras lo que cubrirse */
   const COV = ['sandbags', 'barrier', 'palletBoxes', 'blocks', 'dumpster', 'crate', 'wallLow1', 'car', 'sandbags', 'palletBoxes'];
   const isCov = o => !/^(reserva|refugio)$/.test(o.t) && (o.hx > .3 || o.hz > .3);
   const covNear = (x, z, r) => D.occ.some(o => isCov(o) && Math.max(Math.abs(o.x - x) - o.hx, 0) ** 2 + Math.max(Math.abs(o.z - z) - o.hz, 0) ** 2 < r * r);
   const free = (x, z, m) => D.occ.every(o => Math.abs(o.x - x) > o.hx + m || Math.abs(o.z - z) > o.hz + m);
-  const cells = []; for (let x = -53; x < 0; x += 4) for (let z = -33; z <= 33; z += 4) cells.push([x, z]);
+  const cells = []; for (let x = -73; x < 0; x += 4) for (let z = -43; z <= 43; z += 4) cells.push([x, z]);
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
-  for (const [x, z] of cells) { if (!free(x, z, .4) || Math.abs(x + 49) < 7 && Math.abs(z) < 11 || covNear(x, z, 4.5)) continue;
-    for (let r = 0; r <= 3; r += 1) { const a = rng() * 6.28, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (Math.abs(px) < half - 2 && Math.abs(pz) < HZ - 2 && free(px, pz, 1) && Math.abs(pz + 26) > 4.5 && Math.abs(px) > .5 && put(COV[Math.floor(rng() * COV.length)], px, pz, rng() < .5 ? 0 : H)) break; } }
+  for (const [x, z] of cells) { if (!free(x, z, .4) || Math.abs(x + 67) < 7 && Math.abs(z) < 11 || covNear(x, z, 4.5)) continue;
+    for (let r = 0; r <= 3; r += 1) { const a = rng() * 6.28, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (Math.abs(px) < half - 2 && Math.abs(pz) < HZ - 2 && free(px, pz, 1) && Math.abs(pz + 32) > 4.5 && Math.abs(px) > .5 && put(COV[Math.floor(rng() * COV.length)], px, pz, rng() < .5 ? 0 : H)) break; } }
   /* árboles en los bordes */
-  for (const [x, z] of [[-52, -33], [-30, -33.5], [-8, -33.5], [-53, 33], [-1, 33.5]]) for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.trees.push([a, b, 1]); }
-  D.info.zones.push({ name: 'Base Azul', x0: -55, z0: -9, x1: -43, z1: 9 }, { name: 'Base Roja', x0: 43, z0: -9, x1: 55, z1: 9 });
+  for (const [x, z] of [[-72, -44], [-46, -44.5], [-20, -44.5], [-73, 43], [-3, 44]]) for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.trees.push([a, b, 1]); }
+  D.info.zones.push({ name: 'Base Azul', x0: -73, z0: -9, x1: -61, z1: 9 }, { name: 'Base Roja', x0: 61, z0: -9, x1: 73, z1: 9 });
   delete D.sym;
   return D;
 };
@@ -5361,6 +5369,7 @@ const INVENTARIO = (() => {
     openButton.hidden = false;
   }
   function death(e) {
+    if (MX.liga) return;                                                        /* liga 5 vs 5: no se suelta la mochila (no hay nada que recoger) */
     if (!e.bag || !count(e.bag)) return;
     const marker = OBJ.pickup('pack1',e.p.x,e.p.z);
     marker.stock = e.bag;
@@ -5375,6 +5384,7 @@ const INVENTARIO = (() => {
   }
   function reachable(e,s) { return !s.dead && distance(e,s)<=2.1 && MX.reachSupply(e,s); }
   function sources(e) {
+    if (MX.liga) return [];                                                     /* liga 5 vs 5: no se registran contenedores ni se recoge nada */
     return [...containers,...OBJ.pickups].filter(s => reachable(e,s));
   }
   function stock(s) {
@@ -6369,6 +6379,24 @@ function steerPath(e) {
   if (RUTA2 && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) > 2.5) { e.needPath = true; e.path = null; return 'wait'; }   // se acabó la ruta reutilizada pero el destino real está más allá
   return 'arrived';
 }
+/* liga 5 vs 5: decisiones de combate según el nivel del bot (iq 0–1) */
+function ligaThink(e) {
+  const iq = e.prof.iq || .3;
+  if (e.repoT && M.t - e.repoT < .6 && e.st === 'fight' && e.vis) {                  // tras una baja cambia de sitio: no se queda donde le han visto disparar
+    const cp = coverPoint(e, e.tgt.p.x, e.tgt.p.z); e.repoT = 0;
+    if (cp && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) > 2.5 && Math.hypot(cp.x - e.p.x, cp.z - e.p.z) < 9 && rnd() < .4 + iq * .6) { e.st = 'cover'; e.coverStart = M.t - 6; e.coverPt = cp; setGoal(e, cp.x, cp.z); }
+  }
+  if (e.wantThrow || e.gCd > 0 || M.t - (e.ligaNadeT || -99) < 9) return;
+  const m = e.sqd && e.sqd.mission;
+  if (m && m.type === 'attack' && e.gCount > 0 && MX.SQ) {                            // granada al punto que se ataca si hay defensores dentro
+    const o = MX.SQ.objs.find(q => q.x === m.x && q.z === m.z), d = o ? Math.hypot(o.x - e.p.x, o.z - e.p.z) : 99;
+    const foes = o && o.n ? o.n.reduce((a, c, t) => a + (t !== e.team ? c : 0), 0) : 0;
+    if (foes > 0 && d > 9 && d < 19 && rnd() < iq * .35) { e.wantThrow = 'frag'; e.throwT = 0; e.ls.x = o.x; e.ls.z = o.z; e.ligaNadeT = M.t; return; }
+  }
+  if (e.sCount > 0 && e.supp > .5 && !e.cover && rnd() < iq * .25) {                // suprimido al descubierto: humo entre él y quien le dispara
+    const t2 = e.vis ? e.tgt.p : e.suppFrom; if (t2) { e.wantThrow = 'smoke'; e.throwT = 0; e.ls.x = (e.p.x + t2.x) / 2; e.ls.z = (e.p.z + t2.z) / 2; e.ligaNadeT = M.t; }
+  }
+}
 function think(e) {
   const df = DIFFS[M.diff];
   let cv = null, bd = 9;                                                             // cobertura baja pegada (se dispara por encima, como el jugador)
@@ -6416,6 +6444,7 @@ function think(e) {
   /* granadas: frag al rival a 5,6–8,6 m (cae a 7 m fijos); humo hacia la amenaza al retirarse */
   if (!e.wantThrow && e.reloadT < 0) {
     if (e.vis && e.st !== 'cover' && e.gCount > 0 && e.gCd <= 0 && e.dT > 5.6 && e.dT < 8.6 && e.reactT > (e.reactNeed || df.react) && rnd() < .5) { e.wantThrow = 'frag'; e.throwT = 0; }
+    if (MX.liga && e.prof) ligaThink(e);                                                /* liga: granada al punto defendido, humo para cruzar, recolocarse tras una baja */
     else if (e.st === 'cover' && e.sCount > 0 && e.sCd <= 0 && (e.vis || M.t - e.lastHurt < 2) && rnd() < .5) { e.wantThrow = 'smoke'; e.throwT = 0; }
   }
 }
@@ -6473,6 +6502,7 @@ function aimFire(e, dt) {
   if (e.reactT < (e.reactNeed || df.react) || d > e.maxEng || Math.abs(angDiff(e.yaw, clean)) > thr) return;
   if (w.launch && (d < 9.5 || d > 19.5)) return;
   if (e.fireCd > 0 || e.pause > 0 || e.ammo <= 0) return;
+  if (MX.liga && e.hide) return;                                                     /* liga: a cubierto no dispara (se asoma para hacerlo) */
   if (e.cover && isParapet(e.cover) && e.crouch > .5) return;                     // tras el parapeto se dispara de pie
   shoot(e);
 }
@@ -6528,6 +6558,9 @@ function moveBot(e, dt) {
       e.strafeT -= dt; if (e.strafeT <= 0) { e.strafeT = rr(.8, 2.2); e.strafeDir = rnd() < .5 ? -1 : 1; }
       let lx = uz * e.strafeDir, lz = -ux * e.strafeDir; if (!navAt(e.p.x + lx, e.p.z + lz)) { e.strafeDir *= -1; lx = -lx; lz = -lz; }
       dx = lx; dz = lz; const stay = e.cover && (e.hp < 80 || tac); spd = stay ? 0 : tac ? 1.8 : 3; if (e.cover && (e.hp < 80 || e.w.sid === 'F2' || tac)) crT = 1; if (tac && e.supp > .3) crT = 1;
+      if (MX.liga && e.prof && e.cover && !isParapet(e.cover)) {                        /* liga: se asoma, dispara y vuelve a cubrirse; cuanto más nivel, menos tiempo expuesto */
+        const iq = e.prof.iq || .3; e.pkT = (e.pkT || 0) - dt; if (e.pkT <= 0) { e.hide = !e.hide; e.pkT = e.hide ? rr(.45, .9) * (1.3 - iq * .5) : rr(.9, 1.7) * (.75 + iq * .45); }
+        spd = 0; crT = e.hide ? 1 : 0; } else e.hide = false;
       /* NADIE SE QUEDA CLAVADO COMO UNA TORRETA: tras unos segundos quieto tras una cobertura con el enemigo a la vista, REPOSICIONA (sale de lado, rodeando, y vuelve a cubrirse en otro sitio); en cuerpo a cuerpo (< 5 m) el
          plazo es de ~1,5 s (a 2 m un bot parado, agachado, disparando era un blanco fácil y una estatua). Los francotiradores (F2) y los heridos de gravedad (< 40) se quedan: su papel es aguantar. */
       if (stay && e.w.sid !== 'F2' && e.hp >= 40) {
@@ -6723,7 +6756,7 @@ function kill(v, killer, dx, dz) {
   v.dead = true; v.deaths++; v.hp = 0; v.tgp.hp = 0; if (MX.SQ && MX.campaign) MX.SQ.onDeath(v); v.respT = (MX.campaign && MX.SQ && MX.SQ.respawnTime(v)) || RESPAWN + (v.isPlayer ? 0 : rnd() * .8); v.respMax = v.respT; v.inv = 0;   // campaña: la reaparición depende de los objetivos comunes que tiene la facción
   if (MX.campaign) INVENTARIO.death(v);
   addFeed(killer && killer !== v ? killer : null, v, wasDown && killer && killer !== v && killer.team !== v.team && v.lastSrc ? v.lastSrc + ' · remate' : v.lastSrc);
-  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; killer.lastKillT = M.t; M.score[killer.team]++; if (MX.campaign && MX.SQ && killer.team >= 0 && v.team >= 0) MX.SQ.score[killer.team]++;   /* campaña: +1 punto por baja a un rival (los infectados no cuentan: no son ents) */ if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
+  if (killer && killer !== v && killer.team !== v.team) { killer.kills++; if (MX.liga && killer.prof) killer.repoT = M.t; killer.lastKillT = M.t; M.score[killer.team]++; if (MX.campaign && MX.SQ && killer.team >= 0 && v.team >= 0) MX.SQ.score[killer.team]++;   /* campaña: +1 punto por baja a un rival (los infectados no cuentan: no son ents) */ if (killer.isPlayer) playSnd('HIT_kill') || playSnd('HIT_marker'); }          // bajas a compañeros y suicidios no puntúan
   for (let i = 0; i < 8; i++) spawn('red', _kp.set(v.p.x, .9, v.p.z), _kv.set((Math.random() - .5) * 4 + dx * 2, 1 + Math.random() * 3, (Math.random() - .5) * 4 + dz * 2), .5, .04, .04, .04, true, 8);
   if (v.isPlayer) { P.dead = true; if (!corpseP) playerCorpse(dx, dz); for (const m of playerBodyMeshes) m.visible = false; weapon.visible = false; handMag.visible = false; flashMesh.visible = false; W.flash = 0; P.vel.set(0, 0, 0); rumble(200, .8, .6); }
   else { if (wasDown) v.deadT = .55; else bake(v, dx, dz); v.ring.visible = false; v.flash.visible = false; v.wantThrow = null; }
@@ -7693,9 +7726,30 @@ function ligaAssign(s) {
   if (threatened && dist(threatened, L.p) < 60) tg = threatened;
   else if (plan && (plan.owner !== t || style === 'def')) tg = plan;
   else { const nm = O.filter(o => o.owner !== t).sort((a, b) => dist(a, L.p) - dist(b, L.p)); tg = nm[0] || plan || O[1]; }
+  const live = s.members.filter(alive), iq = live.length ? live.reduce((a, e) => a + (e.prof ? e.prof.iq : .5), 0) / live.length : .5;
+  /* en inferioridad clara (lo que ve la escuadra): se retira a cubierto hacia lo propio y se reagrupa, en vez de morir uno a uno */
+  const seen = new Set(); for (const e of live) if (e.vis && e.tgt && e.tgt.team !== undefined && e.tgt.team !== t && alive(e.tgt) && dist(e.tgt.p, L.p) < 30) seen.add(e.tgt);
+  const kn = SQ.seen && SQ.seen[t]; if (kn) for (const f of M.ents) if (f.team !== t && f.team >= 0 && alive(f) && dist(f.p, L.p) < 28 && M.t - (kn.has(f) ? kn.get(f) : -99) < 4) seen.add(f);   // y lo que la facción ha visto hace nada
+  if (live.length && seen.size >= live.length + (iq > .55 ? 1 : 2) && !(s.retreatT > M.t)) { const back = O.filter(o => o.owner === t).sort((a, b) => dist(a, L.p) - dist(b, L.p))[0] || places().ref[t];
+    s.retreatT = M.t + 6 + (1 - iq) * 3; s.stage = null; s.mission = { type: 'hold', x: back.x, z: back.z, name: 'repliegue' }; s.missionT = M.t; s.ap = null; return; }
+  if (s.retreatT > M.t) return;
   const type = tg.owner === t ? 'hold' : 'attack';
+  /* no se entra de uno en uno: antes de atacar, la escuadra se reúne a cubierto a ~22 m del punto hasta ser al menos 3 (o todos si son menos) */
+  if (type === 'attack' && live.length >= 2 && dist(L.p, tg) > 26 && s.ligaTask !== 'flanco') {   // (los de la ruta de flanqueo no esperan: su trabajo es llegar por otro lado)
+    if (!s.stage || s.stage.tgt !== tg) { const ref = places().ref[t], dx = ref.x - tg.x, dz = ref.z - tg.z, l = Math.hypot(dx, dz) || 1, q = navNear(tg.x + dx / l * 22, tg.z + dz / l * 22); s.stage = { tgt: tg, x: q.x, z: q.z, t: M.t, go: false }; }
+    const at = live.filter(e => dist(e.p, s.stage) < 9).length, need = Math.min(3, live.length);
+    if (!s.stage.go && (at >= need || M.t - s.stage.t > 25 - iq * 8)) s.stage.go = true;
+    if (!s.stage.go) { if (!s.mission || s.mission.name !== 'reunión' || s.mission.x !== s.stage.x) { s.mission = { type: 'hold', x: s.stage.x, z: s.stage.z, name: 'reunión' }; s.missionT = M.t; s.ap = null; } return; }
+  } else if (type !== 'attack') s.stage = null;
   if (!s.mission || s.mission.x !== tg.x || s.mission.z !== tg.z || s.mission.type !== type) { s.mission = { type, x: tg.x, z: tg.z, name: tg.name }; s.missionT = M.t; s.ap = null; }
 }
+SQ.ligaAssign = s => ligaAssign(s);
+/* liga: cobrarse la baja — al caer un compañero, la escuadra cercana se orienta y apoya hacia quien lo tumbó */
+SQ.ligaTrade = (v, killer) => {
+  if (!MX.liga || !killer || killer.team === v.team) return;
+  for (const s of SQ.list) { if (s.team !== v.team || s.playerLead) continue; const L = s.leader; if (!L || dist(L.p, v.p) > 35) continue;
+    const by = s.members.filter(alive).sort((a, b) => dist(a.p, killer.p) - dist(b.p, killer.p))[0]; s.contact = { x: killer.p.x, z: killer.p.z, t: M.t, foe: killer, by }; }
+};
 /* MANDO DE LA FACCIÓN: cada punto se puntúa por valor (la Plaza vale más; robar uno enemigo, más), distancia, carga (cuántas escuadras propias ya van) y presencia enemiga; una escuadra
    de reserva o de mantener acude como refuerzo a un punto propio donde hay más enemigos que amigos. */
 function objLoad(t, o, except) { let n = 0; for (const q of SQ.list) if (q.team === t && q !== except && q.mission && q.mission.x !== undefined && Math.abs(q.mission.x - o.x) < 5 && Math.abs(q.mission.z - o.z) < 5) n++; return n; }
@@ -8171,7 +8225,7 @@ SQ.update = dt => {
   if (SQ.objs.length) { SQ.objT = (SQ.objT || 0) - dt; if (SQ.objT <= 0) { objTick(.5 - SQ.objT); SQ.objT = .5; } }
   tB = performance.now(); SQ.pm.obj = Math.max(SQ.pm.obj || 0, tB - tA); tA = tB; hudTick(dt); SQ.pm.hud = Math.max(SQ.pm.hud || 0, performance.now() - tA);
 };
-SQ.onDeath = e => { const s = e.sqd; if (s && s.leader === e) electLeader(s); };
+SQ.onDeath = e => { const s = e.sqd; if (s && s.leader === e) electLeader(s); if (MX.liga && SQ.ligaTrade) SQ.ligaTrade(e, e.lastAtt); };
 function restorePlayerLead() {                                                          // al reaparecer O al ser reanimado, el jugador que era líder recupera el mando y su escuadra se reagrupa con él (antes: «mantener» a 100–470 m); si cedió el mando a propósito, no
   const e = MX.pl; if (!e || e.dead || e.dwn || !e.sqd || !e.sqd.plLost || M.t - e.sqd.plLost < 1) return; const s = e.sqd; if (!s.members.some(m => !m.isPlayer && !m.dead)) return;
   s.plLost = 0; s.playerLead = true; s.order = { type: 'regroup', t: M.t, fin: M.t + 14 }; s.mission = { type: 'free' }; electLeader(s, true);
@@ -8671,6 +8725,7 @@ function setPlayerClass(key, pad) {
   const pl = MX.pl; if (!pl || pl.dead) return; pl.cls = key; const c = CLS[key]; applyKit(pl); MX.plWant = MX.WI[c.sid];
   if (pad) pad.flash = .6; toast('Clase: ' + c.name + ' · ' + c.role);
 }
+MX.setPlayerClass = setPlayerClass;
 const sqOnRespawn = SQ.onRespawn;
 function sqOnRespawn2(e) {
   const pad = padOf(e); if (pad && dist(pad, e.p) < 22) { e.clsWait = { t: M.t, x: pad.x, z: pad.z, pad, at: -1, fx: e.yaw }; MX.setWeapon(e, MX.WI.F1); } else { e.clsWait = null; MX.setWeapon(e, MX.WI[MX.classOf(e).sid]); applyKit(e); }
@@ -8775,7 +8830,7 @@ function stTex() {
   x.fillStyle = '#fff'; x.fillRect(54, 30, 20, 68); x.fillRect(30, 54, 68, 20); const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return (ST.tex = t);
 }
 function stBuild() {
-  for (const q of ST.list) { scene.remove(q.m); q.m.material.dispose(); } ST.list = []; ST.key = MAPA.built || null; if (!MX.campaign || !ST.key) return;
+  for (const q of ST.list) { scene.remove(q.m); q.m.material.dispose(); } ST.list = []; ST.key = MAPA.built || null; if (!MX.campaign || MX.liga || !ST.key) return;   /* liga 5 vs 5: sin puestos de curación */
   const cots = props.filter(p => p.type === 'cot' && !p.dead), used = new Array(cots.length).fill(false), GP = ST.geo || (ST.geo = new THREE.PlaneGeometry(1, 1));
   for (let i = 0; i < cots.length; i++) { if (used[i]) continue; const g = [cots[i]]; used[i] = true;                    // grupos: camillas a < 9 m una de otra (en cadena)
     for (let k = 0; k < g.length; k++) for (let j = 0; j < cots.length; j++) if (!used[j] && dist(g[k], cots[j]) < 9) { used[j] = true; g.push(cots[j]); }
@@ -9252,6 +9307,7 @@ MX.LG = LG;
 /* ---------- botín de los caídos ---------- */
 const death0 = INVENTARIO.death;
 INVENTARIO.death = function (e) {
+  if (MX.liga) return death0.apply(this, arguments);                               /* liga 5 vs 5: sin botín de los caídos */
   const mats = e.mat && ECO.load(e) ? Object.assign({}, e.mat) : null; if (e.mat) e.mat = null;
   const n0 = OBJ.pickups.length; death0.apply(this, arguments);
   if (!mats) return; let k = OBJ.pickups.length > n0 ? OBJ.pickups[OBJ.pickups.length - 1] : null; if (!k || k.ownerId !== e.id) { k = OBJ.pickup('pack1', e.p.x, e.p.z); if (!k) return; k.stock = {}; k.ownerId = e.id; }
@@ -10269,7 +10325,8 @@ const SOMBRA = (() => {
   const RK = Object.keys(ROLES);
   const ATTR = [['pun', 'Puntería'], ['rea', 'Reacción'], ['tem', 'Temple'], ['mov', 'Movilidad'], ['lid', 'Liderazgo'], ['equ', 'Equipo']];
   const TRAITS = { sereno: 'Sereno bajo fuego', impulsivo: 'Impulsivo', halcon: 'Ojo de halcón', veloz: 'Veloz', lider: 'Líder nato', sanitario: 'Sanitario' };
-  const DIVS = [{ n: 'Bronce', base: 7, cap: 260 }, { n: 'Plata', base: 9.5, cap: 360 }, { n: 'Oro', base: 12, cap: 480 }, { n: 'Élite', base: 14.5, cap: 620 }];
+  const DIVS = [{ n: 'Bronce', lv: [1, 10], cap: 260 }, { n: 'Plata', lv: [10, 20], cap: 360 }, { n: 'Oro', lv: [20, 35], cap: 480 }, { n: 'Élite', lv: [35, 50], cap: 620 }];   // niveles de los bots en cada división
+  const xpNeed = l => 80 + l * 20, MAXL = 50;
   const STYLES = { agresivo: { n: 'Agresivo', plan: ['B', 'B', 'C', 'C', 'A'], def: false }, defensivo: { n: 'Defensivo', plan: ['C', 'C', 'B', 'B', 'C'], def: true },
     flanqueo: { n: 'Flanqueo', plan: ['A', 'A', 'C', 'B', 'A'], def: false }, equilibrado: { n: 'Equilibrado', plan: ['C', 'B', 'B', 'A', 'C'], def: false } };
   const NOM = ['Álex', 'Bruno', 'Carla', 'Dani', 'Elena', 'Fran', 'Gael', 'Hugo', 'Irene', 'Javi', 'Lara', 'Leo', 'Marta', 'Nico', 'Olga', 'Pablo', 'Rosa', 'Sergio', 'Teo', 'Vera', 'Íker', 'Noa', 'Raúl', 'Sara', 'Unai', 'Zoe', 'Mario', 'Lucía', 'Iván', 'Nerea'];
@@ -10279,9 +10336,9 @@ const SOMBRA = (() => {
   let UID = 1;
   const ovr = p => { const a = p.at; return Math.round((a.pun * 1.3 + a.rea * 1.2 + a.tem + a.mov * .8 + a.lid * .6 + a.equ * .7) / 5.6 * 10) / 10; };
   function gen(div, role, plus) {
-    const base = DIVS[div].base + (plus || 0), r = role || pick(RK), at = {};
+    const lv = DIVS[div].lv, lvl = cl(ri(lv[0], lv[1]) + Math.round((plus || 0) * 2), 1, MAXL), base = 4 + lvl * .3, r = role || pick(RK), at = {};
     for (const [k] of ATTR) at[k] = cl(Math.round(base + (rnd() - .5) * 5 + (ROLES[r].b[k] || 0)), 1, 20);
-    const p = { id: 'p' + (UID++) + '_' + Math.floor(rnd() * 1e6), name: pick(NOM) + ' ' + pick(APE), role: r, at, tr: rnd() < .35 ? pick(Object.keys(TRAITS)) : null, lvl: 1, xp: 0, form: 1, inj: 0, age: ri(19, 34), st: { pj: 0, k: 0, d: 0, cap: 0, rev: 0 } };
+    const p = { id: 'p' + (UID++) + '_' + Math.floor(rnd() * 1e6), name: pick(NOM) + ' ' + pick(APE), role: r, at, tr: rnd() < .35 ? pick(Object.keys(TRAITS)) : null, lvl, xp: 0, form: 1, inj: 0, age: ri(19, 34), st: { pj: 0, k: 0, d: 0, cap: 0, rev: 0 } };
     p.wage = wageOf(p); return p;
   }
   const wageOf = p => Math.max(8, Math.round(Math.pow(ovr(p), 2) * .34));
@@ -10289,10 +10346,10 @@ const SOMBRA = (() => {
   /* ficha → efectos en el juego */
   function profOf(p) {
     const a = Object.assign({}, p.at); if (p.tr === 'lider') a.lid = Math.min(20, a.lid + 4);
-    const f = p.form || 1;
-    return { role: p.role, at: a, tr: p.tr,
-      errK: (1.45 - a.pun * .045) * (p.tr === 'halcon' ? .88 : 1) * (p.tr === 'impulsivo' ? 1.08 : 1) * (1.1 - (f - .9) * .5),
-      reactAdd: (10 - a.rea) * .035 - (p.tr === 'impulsivo' ? .12 : 0), suppK: (1.5 - a.tem * .05) * (p.tr === 'sereno' ? .6 : 1),
+    const f = p.form || 1, iq = cl((p.lvl || 1) / MAXL + (p.tr === 'lider' ? .05 : 0), .02, 1);   // iq: criterio táctico (asomarse, retirarse, granadas, esperar al grupo)
+    return { role: p.role, at: a, tr: p.tr, iq, lvl: p.lvl || 1,
+      errK: (1.45 - a.pun * .045) * (p.tr === 'halcon' ? .88 : 1) * (p.tr === 'impulsivo' ? 1.08 : 1) * (1.1 - (f - .9) * .5) * (1.12 - iq * .25),
+      reactAdd: (10 - a.rea) * .035 - (p.tr === 'impulsivo' ? .12 : 0) + (1 - iq) * .15, suppK: (1.5 - a.tem * .05) * (p.tr === 'sereno' ? .6 : 1),
       spdK: (.93 + a.mov * .007) * (p.tr === 'veloz' ? 1.04 : 1), revK: (.8 + a.equ * .02) * (p.tr === 'sanitario' ? 1.3 : 1) };
   }
   MX.roleWeapon = e => { const s = ROLES[e.prof.role] ? ROLES[e.prof.role].w : 'F1', i = WP.findIndex(w => w.sid === s); return i >= 0 ? i : 0; };
@@ -10309,25 +10366,32 @@ const SOMBRA = (() => {
     const used = new Set([s.club.name]); const names = CLUBS.filter(n => !used.has(n)).sort(() => rnd() - .5);
     s.clubs = [{ id: 0, name: s.club.name, style: 'tú' }];
     for (let i = 1; i < 8; i++) { const str = (rnd() - .5) * 3, style = pick(Object.keys(STYLES)), roster = RK.map(r => gen(s.div, r, str)).concat([gen(s.div, null, str)]); s.clubs.push({ id: i, name: names[i - 1], style, roster }); }
-    s.fix = fixtures(8); s.round = 0; s.table = {}; for (const c of s.clubs) s.table[c.id] = { pj: 0, g: 0, p: 0, pts: 0, pf: 0, pc: 0 }; s.results = [];
+    s.fix = fixtures(8); s.round = 0; s.table = {}; for (const c of s.clubs) s.table[c.id] = { pj: 0, g: 0, p: 0, pts: 0, pf: 0, pc: 0, k: 0, d: 0 }; s.results = [];
     refreshMarket(s);
   }
   function refreshMarket(s) { s.market = [...Array(6)].map(() => gen(s.div, null, (rnd() - .3) * 3)); }
   function newGame(name) {
-    const s = { v: 1, season: 1, div: 0, budget: 150, club: { name: name || 'Tu club' }, roster: [], plan: {}, lineup: [], me: { st: { pj: 0, k: 0, d: 0, cap: 0, rev: 0 } }, hist: [] };
+    const s = { v: 1, season: 1, div: 0, budget: 150, club: { name: name || 'Tu club' }, roster: [], plan: {}, lineup: [], me: { lvl: 1, xp: 0, cls: 'fusilero', st: { pj: 0, k: 0, d: 0, cap: 0, rev: 0 } }, hist: [] };
     for (const r of RK) s.roster.push(gen(0, r)); s.roster.push(gen(0, null));   // uno de cada rol (6) y uno más
     s.lineup = s.roster.slice().sort((a, b) => ovr(b) - ovr(a)).slice(0, 4).map(p => p.id); s.lineup.forEach((id, i) => { s.plan[id] = ['A', 'B', 'conmigo', 'conmigo'][i]; });   // plan por defecto: uno a A, otro a B y dos contigo
     newSeason(s); save(s); return s;
   }
+  /* tu nivel (1–50): sólo desbloquea opciones, nunca más vida ni más daño (justo para el futuro online) */
+  const UNLOCK = [[2, 'Elegir tu clase'], [4, '8.ª plaza en la plantilla'], [6, 'Plan: ruta de flanqueo y mirador de tirador'], [8, 'Color del club'], [12, 'Líder inspirador: si juegas bien, tus titulares ganan forma']];
+  const meFix = s => { const m = s.me; if (m.lvl === undefined) { m.lvl = 1; m.xp = 0; m.cls = 'fusilero'; } };
+  const maxBots = s => 7 + (s.me.lvl >= 4 ? 1 : 0);
+  const COLORS = ['#e8eef8', '#4aa3ff', '#6dff9a', '#ffd24a', '#ff9440', '#ff6a8a', '#c08aff'];
   const strengthOf = roster => { const t = roster.filter(p => !p.inj).sort((a, b) => ovr(b) - ovr(a)).slice(0, 5); return t.reduce((a, p) => a + ovr(p), 0) / Math.max(1, t.length); };
   function simMatch(s, a, b) {                                                        // partido entre dos clubes de la IA
     const sa = strengthOf(s.clubs[a].roster), sb = strengthOf(s.clubs[b].roster), pa = 1 / (1 + Math.exp(-(sa - sb) * .45)), wa = rnd() < pa, lose = ri(70, 192);
-    record(s, a, b, wa ? 200 : lose, wa ? lose : 200);
+    const kw = ri(16, 32), kl = ri(8, kw);                                            // bajas del ganador y del perdedor (las muertes de uno son las bajas del otro)
+    record(s, a, b, wa ? 200 : lose, wa ? lose : 200, wa ? kw : kl, wa ? kl : kw);
   }
-  function record(s, a, b, fa, fb) {
+  function record(s, a, b, fa, fb, ka, kb) {
     const A = s.table[a], B = s.table[b]; A.pj++; B.pj++; A.pf += fa; A.pc += fb; B.pf += fb; B.pc += fa;
+    A.k = (A.k || 0) + (ka || 0); A.d = (A.d || 0) + (kb || 0); B.k = (B.k || 0) + (kb || 0); B.d = (B.d || 0) + (ka || 0);   // bajas y muertes totales del equipo
     if (fa > fb) { A.g++; A.pts += 3; B.p++; } else { B.g++; B.pts += 3; A.p++; }
-    s.results.push({ r: s.round, a, b, fa, fb });
+    s.results.push({ r: s.round, a, b, fa, fb, ka: ka || 0, kb: kb || 0 });
   }
   const standings = s => s.clubs.map(c => Object.assign({ id: c.id, name: c.name }, s.table[c.id])).sort((x, y) => y.pts - x.pts || (y.pf - y.pc) - (x.pf - x.pc) || y.pf - x.pf);
   /* ---------- partido real: preparar y cerrar ---------- */
@@ -10344,25 +10408,31 @@ const SOMBRA = (() => {
     red.forEach((e, i) => { const p = theirs[i % theirs.length]; e.prof = profOf(p); e.ligaP = p.id; e.id = short(p.name); e.ligaTask = st.plan[i % 5]; e.ligaStyle = st.def ? 'def' : ''; });
     if (MX.SQ && MX.SQ.TN) { MX.SQ.TN[0] = names[0]; MX.SQ.TN[1] = names[1]; }
     MX.ligaNames = names; MX.ligaPend = !!pend;
+    const pc = s && s.me && s.me.lvl >= 2 ? s.me.cls : null; if (pc && pc !== 'fusilero') setTimeout(() => { if (MX.setPlayerClass) MX.setPlayerClass(ROLES[pc].c); }, 60);   // tu clase (desbloqueo del nivel 2)
   };
   MX.ligaEnd = w => {
     const s = load(), pend = s && s.pending, ents = MX.M.ents, mineWin = w === 0, sc = MX.SQ.score;
     let rep = [];
     if (pend) {
       const opp = pend.opp, home = s.fix[s.round].find(([a, b]) => a === 0 || b === 0), fa = home[0] === 0 ? sc[0] : sc[1], fb = home[0] === 0 ? sc[1] : sc[0];
-      record(s, home[0], home[1], home[0] === 0 ? sc[0] : sc[1], home[0] === 0 ? sc[1] : sc[0]); void fa; void fb;
+      const kMine = ents.filter(e => e.team === 0).reduce((a, e) => a + e.kills, 0), kTheirs = ents.filter(e => e.team === 1).reduce((a, e) => a + e.kills, 0);
+      record(s, home[0], home[1], home[0] === 0 ? sc[0] : sc[1], home[0] === 0 ? sc[1] : sc[0], home[0] === 0 ? kMine : kTheirs, home[0] === 0 ? kTheirs : kMine); void fa; void fb;
       for (const [a, b] of s.fix[s.round]) if (a !== 0 && b !== 0) simMatch(s, a, b);
       /* fichas: experiencia, forma, lesiones, estadísticas */
       const played = new Set();
       for (const e of ents) {
-        if (e.isPlayer) { const m = s.me.st; m.pj++; m.k += e.kills; m.d += e.deaths; m.cap += e.caps || 0; m.rev += e.revs || 0; continue; }
+        if (e.isPlayer) { const m = s.me.st; m.pj++; m.k += e.kills; m.d += e.deaths; m.cap += e.caps || 0; m.rev += e.revs || 0; meFix(s);
+          const xp = 30 + e.kills * 6 + (e.caps || 0) * 12 + (e.revs || 0) * 8 + (mineWin ? 25 : 0); s.me.xp += xp; const was = s.me.lvl; while (s.me.lvl < MAXL && s.me.xp >= xpNeed(s.me.lvl) * 1.5) { s.me.xp -= xpNeed(s.me.lvl) * 1.5; s.me.lvl++; }
+          s.me.lastXp = xp; s.me.newUnl = UNLOCK.filter(u => u[0] > was && u[0] <= s.me.lvl).map(u => u[1]);
+          if (s.me.lvl >= 12 && e.kills >= Math.max(3, e.deaths * 1.5)) s.me.inspire = true; continue; }
         if (e.team !== 0 || !e.ligaP) continue; const p = s.roster.find(q => q.id === e.ligaP); if (!p) continue; played.add(p.id);
         const xp = 20 + e.kills * 5 + (e.caps || 0) * 10 + (e.revs || 0) * 8 + (mineWin ? 15 : 0); p.xp += xp; p.st.pj++; p.st.k += e.kills; p.st.d += e.deaths; p.st.cap += e.caps || 0; p.st.rev += e.revs || 0;
-        const ups = []; while (p.xp >= p.lvl * 100) { p.xp -= p.lvl * 100; p.lvl++; for (let k = 0; k < 2; k++) { const b = ROLES[p.role].b, keys = ATTR.map(a => a[0]), wts = keys.map(q => 1 + Math.max(0, b[q] || 0)); let r = rnd() * wts.reduce((x, y) => x + y, 0), i = 0; while (r > wts[i]) { r -= wts[i]; i++; } const q = keys[i]; if (p.at[q] < 20) { p.at[q]++; ups.push(q); } } }
+        const ups = []; while (p.lvl < MAXL && p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; for (let k = 0; k < 1; k++) { const b = ROLES[p.role].b, keys = ATTR.map(a => a[0]), wts = keys.map(q => 1 + Math.max(0, b[q] || 0)); let r = rnd() * wts.reduce((x, y) => x + y, 0), i = 0; while (r > wts[i]) { r -= wts[i]; i++; } const q = keys[i]; if (p.at[q] < 20) { p.at[q]++; ups.push(q); } } }
         p.form = cl(p.form + (mineWin ? .05 : -.05) - .03, .8, 1.15);
         let inj = 0; if (e.deaths >= 4 && rnd() < .25) { inj = ri(1, 2); p.inj = inj; }
         p.wage = wageOf(p); rep.push({ name: p.name, k: e.kills, d: e.deaths, cap: e.caps || 0, rev: e.revs || 0, xp, ups, inj, lvl: p.lvl });
       }
+      if (s.me.inspire) { for (const p of s.roster) if (played.has(p.id)) p.form = cl(p.form + .03, .8, 1.15); s.me.inspire = false; }   // líder inspirador
       for (const p of s.roster) { if (!played.has(p.id)) p.form = cl(p.form + .04, .8, 1.15); if (p.inj > 0 && !played.has(p.id)) p.inj--; }
       for (const c of s.clubs.slice(1)) for (const p of c.roster) { if (p.inj > 0) p.inj--; else if (rnd() < .06) p.inj = ri(1, 2); if (rnd() < .3) { const q = pick(ATTR)[0]; if (p.at[q] < 20) p.at[q]++; } }
       s.budget += mineWin ? 60 : 25; s.last = { win: mineWin, opp, score: [sc[0], sc[1]], rep, round: s.round + 1 };
@@ -10400,14 +10470,21 @@ const SOMBRA = (() => {
   function render() {
     const s = S; UI.replaceChildren();
     const opp = myMatch(s), oc = opp !== null ? s.clubs[opp] : null;
-    UI.append(h('div', { cls: 'top' }, [h('h1', null, s.club.name), h('span', { cls: 'sub' }, 'Temporada ' + s.season + ' · División ' + DIVS[s.div].n + ' · Jornada ' + Math.min(s.round + 1, s.fix.length) + '/' + s.fix.length + ' · Presupuesto ' + s.budget + ' · Salarios ' + wages(s) + '/' + DIVS[s.div].cap)]));
+    meFix(s); const need = Math.round(xpNeed(s.me.lvl) * 1.5);
+    UI.append(h('div', { cls: 'top' }, [h('h1', { style: 'color:' + (s.club.color || '#e8eef8') }, s.club.name), h('span', { cls: 'sub', style: 'color:#ffd24a' }, 'Tu nivel ' + s.me.lvl + ' · ' + s.me.xp + '/' + need + ' XP'), h('span', { cls: 'sub' }, 'Temporada ' + s.season + ' · División ' + DIVS[s.div].n + ' · Jornada ' + Math.min(s.round + 1, s.fix.length) + '/' + s.fix.length + ' · Presupuesto ' + s.budget + ' · Salarios ' + wages(s) + '/' + DIVS[s.div].cap)]));
+    { const T = s.table[0] || {}; UI.append(h('div', { cls: 'sub', style: 'margin:-2px 0 6px' }, 'Equipo esta temporada: ' + (T.g || 0) + ' victorias · ' + (T.p || 0) + ' derrotas · ' + (T.k || 0) + ' bajas · ' + (T.d || 0) + ' muertes' + ((T.d || 0) ? ' · relación ' + ((T.k || 0) / T.d).toFixed(2) : ''))); }
     if (s.seasonMsg) UI.append(h('div', { cls: 'card', style: 'border-color:#ffd24a' }, s.seasonMsg));
     const tabs = h('div', { cls: 'tabs' }); for (const [k, n] of [['plantilla', 'Plantilla'], ['plan', 'Plan'], ['clasif', 'Clasificación'], ['calendario', 'Calendario'], ['mercado', 'Mercado'], ['historial', 'Historial']]) tabs.append(btn(n, () => { tab = k; render(); }, tab === k ? 'on' : ''));
     if (oc) tabs.append(btn('JUGAR · jornada ' + (s.round + 1) + ' contra ' + oc.name + ' (' + STYLES[oc.style].n + ')', play, 'go'));
     tabs.append(btn('Salir', () => { location.href = location.pathname; }));
     UI.append(tabs); const body = h('div', { cls: 'body' }); UI.append(body);
     if (tab === 'plantilla') {
-      body.append(h('div', { cls: 'sub' }, 'Titulares: tú y 4 bots (pulsa un bot para ponerlo o quitarlo). Lesionados no pueden jugar.'));
+      { const me = s.me, nx = UNLOCK.find(u => u[0] > me.lvl), card = h('div', { cls: 'card' });
+        card.append(h('b', null, 'Tú · nivel ' + me.lvl + ' '), h('span', { cls: 'sub' }, 'Desbloqueado: ' + (UNLOCK.filter(u => u[0] <= me.lvl).map(u => u[1]).join(' · ') || 'nada todavía') + (nx ? ' — siguiente en el nivel ' + nx[0] + ': ' + nx[1] : '')));
+        if (me.lvl >= 2) card.append(h('div', null, [btn('Tu clase: ' + ROLES[me.cls || 'fusilero'].n, () => { me.cls = RK[(RK.indexOf(me.cls || 'fusilero') + 1) % RK.length]; save(s); render(); })]));
+        if (me.lvl >= 8) card.append(h('div', null, [btn('Color del club', () => { s.club.color = COLORS[(COLORS.indexOf(s.club.color || COLORS[0]) + 1) % COLORS.length]; save(s); render(); })]));
+        body.append(card); }
+      body.append(h('div', { cls: 'sub' }, 'Titulares: tú y 4 bots (pulsa un bot para ponerlo o quitarlo). Lesionados no pueden jugar. Plantilla: ' + s.roster.length + '/' + maxBots(s) + ' bots.'));
       const t = h('table'); t.append(h('tr', null, ['', 'Nombre', 'Rol', 'Nv', 'Media'].concat(ATTR.map(a => a[1].slice(0, 3)), ['Rasgo', 'Forma', 'Salario', 'PJ', 'Bajas', 'Capt.']).map(x => h('th', null, x))));
       t.append(h('tr', { cls: 'me' }, ['★', 'Tú', '—', '—', '—', '', '', '', '', '', '', '', '', '', s.me.st.pj, s.me.st.k, s.me.st.cap].map(x => h('td', null, x))));
       for (const p of s.roster.slice().sort((a, b) => ovr(b) - ovr(a))) {
@@ -10421,15 +10498,16 @@ const SOMBRA = (() => {
     } else if (tab === 'plan') {
       body.append(h('div', { cls: 'sub' }, 'Plan inicial: a qué punto va cada titular al empezar (pulsa para cambiar). «Conmigo» te sigue y obedece tus órdenes con la cruceta.'));
       for (const id of s.lineup) { const p = s.roster.find(q => q.id === id); if (!p) continue; const c = s.plan[id] || 'conmigo';
-        body.append(h('div', { cls: 'card' }, [h('b', null, p.name + ' · ' + ROLES[p.role].n + ' '), btn(c === 'conmigo' ? 'Conmigo' : 'Punto ' + c, () => { const o = ['conmigo', 'A', 'B', 'C']; s.plan[id] = o[(o.indexOf(c) + 1) % 4]; save(s); render(); })])); }
+        const NAME = { conmigo: 'Conmigo', A: 'Punto A', B: 'Punto B', C: 'Punto C', flanco: 'Ruta de flanqueo', mirador: 'Mirador de tirador' }, o = ['conmigo', 'A', 'B', 'C'].concat(s.me.lvl >= 6 ? ['flanco', 'mirador'] : []);
+        body.append(h('div', { cls: 'card' }, [h('b', null, p.name + ' · ' + ROLES[p.role].n + ' · nivel ' + p.lvl + ' '), btn(NAME[c] || c, () => { s.plan[id] = o[(o.indexOf(c) + 1) % o.length]; save(s); render(); })])); }
     } else if (tab === 'clasif') {
-      const t = h('table'); t.append(h('tr', null, ['#', 'Club', 'PJ', 'G', 'P', 'Pts', 'Dif.'].map(x => h('th', null, x))));
-      standings(s).forEach((r, i) => t.append(h('tr', { cls: r.id === 0 ? 'me' : '' }, [i + 1 + (i < 2 && s.div < 3 ? ' ▲' : i >= 6 && s.div > 0 ? ' ▼' : ''), r.name, r.pj, r.g, r.p, r.pts, r.pf - r.pc].map((x, j) => h('td', { cls: j > 1 ? 'num' : '' }, x)))));
+      const t = h('table'); t.append(h('tr', null, ['#', 'Club', 'PJ', 'G', 'P', 'Pts', 'Dif.', 'Bajas', 'Muertes'].map(x => h('th', null, x))));
+      standings(s).forEach((r, i) => t.append(h('tr', { cls: r.id === 0 ? 'me' : '' }, [i + 1 + (i < 2 && s.div < 3 ? ' ▲' : i >= 6 && s.div > 0 ? ' ▼' : ''), r.name, r.pj, r.g, r.p, r.pts, r.pf - r.pc, r.k || 0, r.d || 0].map((x, j) => h('td', { cls: j > 1 ? 'num' : '' }, x)))));
       body.append(t, h('div', { cls: 'sub' }, 'Victoria 3 puntos, derrota 0. Suben los 2 primeros y bajan los 2 últimos.'));
     } else if (tab === 'calendario') {
-      s.fix.forEach((m, r) => { const res = s.results.filter(q => q.r === r); body.append(h('div', { cls: 'card', style: r === s.round ? 'border-color:#ff9440' : '' }, [h('b', null, 'Jornada ' + (r + 1) + ' '), ...m.map(([a, b]) => { const q = res.find(x => x.a === a && x.b === b); return h('div', { style: a === 0 || b === 0 ? 'color:#ffd24a' : '' }, s.clubs[a].name + ' – ' + s.clubs[b].name + (q ? '  ' + q.fa + '–' + q.fb : '')); })])); });
+      s.fix.forEach((m, r) => { const res = s.results.filter(q => q.r === r); body.append(h('div', { cls: 'card', style: r === s.round ? 'border-color:#ff9440' : '' }, [h('b', null, 'Jornada ' + (r + 1) + ' '), ...m.map(([a, b]) => { const q = res.find(x => x.a === a && x.b === b); return h('div', { style: a === 0 || b === 0 ? 'color:#ffd24a' : '' }, s.clubs[a].name + ' – ' + s.clubs[b].name + (q ? '  ' + q.fa + '–' + q.fb + ' · bajas ' + (q.ka || 0) + '–' + (q.kb || 0) : '')); })])); });
     } else if (tab === 'mercado') {
-      body.append(h('div', { cls: 'sub' }, 'Fichar cuesta su precio y su salario cuenta para el tope de tu división. Máximo 7 bots. Vender devuelve el 60 % de su valor.'));
+      body.append(h('div', { cls: 'sub' }, 'Fichar cuesta su precio y su salario cuenta para el tope de tu división. Máximo ' + maxBots(s) + ' bots. Vender devuelve el 60 % de su valor.'));
       const t = h('table'); t.append(h('tr', null, ['', 'Nombre', 'Rol', 'Media'].concat(ATTR.map(a => a[1].slice(0, 3)), ['Rasgo', 'Edad', 'Salario', 'Precio']).map(x => h('th', null, x))));
       for (const p of s.market) { const tr = h('tr'); tr.append(h('td', null, btn('Fichar', () => buy(p))), h('td', null, p.name), h('td', null, ROLES[p.role].n), h('td', { cls: 'num' }, ovr(p).toFixed(1)));
         for (const [k] of ATTR) tr.append(h('td', null, atCell(p.at[k]))); tr.append(h('td', null, p.tr ? TRAITS[p.tr] : ''), h('td', { cls: 'num' }, p.age), h('td', { cls: 'num' }, p.wage), h('td', { cls: 'num' }, valueOf(p))); t.append(tr); }
@@ -10443,7 +10521,7 @@ const SOMBRA = (() => {
     const f = UI.querySelector('button.go') || UI.querySelector('button.on') || UI.querySelector('button'); if (f) f.focus();
   }
   function toggle(p) { const s = S; if (s.lineup.includes(p.id)) { s.lineup = s.lineup.filter(x => x !== p.id); } else { if (p.inj) return note('Está lesionado ' + p.inj + ' jornada(s)'); if (s.lineup.length >= 4) return note('Ya hay 4 titulares: quita uno antes'); s.lineup.push(p.id); s.plan[p.id] = s.plan[p.id] || 'conmigo'; } save(s); render(); }
-  function buy(p) { const s = S, cap = DIVS[s.div].cap; if (s.roster.length >= 7) return note('Plantilla llena (7 bots): vende a alguien antes'); if (s.budget < valueOf(p)) return note('No te llega el presupuesto'); if (wages(s) + p.wage > cap) return note('Superarías el tope salarial (' + cap + ')');
+  function buy(p) { const s = S, cap = DIVS[s.div].cap; if (s.roster.length >= maxBots(s)) return note('Plantilla llena (' + maxBots(s) + ' bots): vende a alguien antes'); if (s.budget < valueOf(p)) return note('No te llega el presupuesto'); if (wages(s) + p.wage > cap) return note('Superarías el tope salarial (' + cap + ')');
     s.budget -= valueOf(p); s.roster.push(p); s.market = s.market.filter(q => q !== p); save(s); render(); note('Fichado: ' + p.name); }
   function sell(p) { const s = S; if (s.roster.length <= 4) return note('Necesitas al menos 4 bots'); s.budget += Math.round(valueOf(p) * .6); s.roster = s.roster.filter(q => q !== p); s.lineup = s.lineup.filter(x => x !== p.id); save(s); render(); }
   function note(t) { const n = h('div', { cls: 'card', style: 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:10001;border-color:#ffd24a' }, t); document.body.append(n); setTimeout(() => n.remove(), 1800); }
@@ -10478,12 +10556,41 @@ const SOMBRA = (() => {
     card.append(h('div', { style: 'font-size:26px;font-weight:800;color:' + (w === 0 ? '#4aa3ff' : '#ff5a4a') }, w === 0 ? 'VICTORIA' : 'DERROTA'), h('div', { style: 'font-size:18px;margin:4px 0 10px' }, n[0] + ' ' + sc[0] + ' – ' + sc[1] + ' ' + n[1]));
     if (rep.length) { const t = h('table', { style: 'margin:0 auto;border-collapse:collapse;font-size:12px' }); t.append(h('tr', null, ['Jugador', 'B', 'M', 'Capt.', 'Rean.', 'XP', 'Mejoras'].map(x => h('th', { style: 'padding:2px 8px;opacity:.6' }, x))));
       for (const r of rep) t.append(h('tr', null, [r.name + (r.inj ? ' (lesión ' + r.inj + ')' : ''), r.k, r.d, r.cap, r.rev, '+' + r.xp, r.ups.length ? 'nivel ' + r.lvl + ': ' + r.ups.map(q => ATTR.find(a => a[0] === q)[1]).join(', ') : ''].map(x => h('td', { style: 'padding:2px 8px' }, x)))); card.append(t); }
+    { const E = MX.M.ents, k0 = E.filter(e => e.team === 0).reduce((a, e) => a + e.kills, 0), d0 = E.filter(e => e.team === 0).reduce((a, e) => a + e.deaths, 0); card.append(h('div', { style: 'margin:6px 0 2px;font-weight:800' }, 'Equipo: ' + k0 + ' bajas · ' + d0 + ' muertes')); }
+    if (s && s.me && s.me.lastXp) card.append(h('div', { style: 'color:#ffd24a;margin-top:6px' }, 'Tú: +' + s.me.lastXp + ' XP · nivel ' + s.me.lvl + (s.me.newUnl && s.me.newUnl.length ? ' · ¡desbloqueado: ' + s.me.newUnl.join(', ') + '!' : '')));
     const me = MX.pl; card.append(h('div', { style: 'opacity:.8;margin-top:8px' }, 'Tú: ' + me.kills + ' bajas · ' + me.deaths + ' muertes · ' + (me.caps || 0) + ' capturas'));
     const go = h('button', { style: 'margin-top:14px;font:inherit;font-size:15px;padding:10px 26px;border-radius:8px;border:0;background:#ff9440;color:#111;font-weight:800;cursor:pointer' }, MX.ligaPend ? 'CONTINUAR' : 'JUGAR OTRA VEZ');
     const cont = () => { location.href = location.pathname + (MX.ligaPend ? '?liga=1' : '?mapa=7'); };
     go.addEventListener('click', cont); go.addEventListener('touchstart', e => { e.preventDefault(); cont(); }); card.append(go); ov.append(card); document.body.append(ov); go.focus();
     const loop = () => { const g = typeof getPad === 'function' ? getPad() : null; if (g && g.buttons[0] && g.buttons[0].pressed && MX.M.endT > 1.2) return cont(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   }
+  /* ---------- IA de la liga por clase (se pone por encima del resto de objetivos de escuadra; fuera de combate) ----------
+     tirador → su mirador con vista al punto (cambia de mirador tras 2 bajas); flanqueador → la ruta lateral hacia el punto que se ataca;
+     apoyo → a ~16 m del punto atacado, a cubierto, fijando al defensor; el médico ya va a los heridos (clases.js); asalto y fusilero, al punto. */
+  const near2 = (a, x, z) => Math.hypot(a[0] - x, a[1] - z);
+  function ligaGoal(e) {
+    const s = e.sqd, m = s && s.mission, info = MAPA.built && MAPA.built.info; if (!m || m.x === undefined || !info || (s.retreatT > MX.M.t)) return null;
+    const task = e.ligaTask, team = e.team;
+    if (e.cls === 'fra' || task === 'mirador') {
+      const P = (info.perches || []).filter(q => q.team === team);
+      if (P.length) { if (!e.perch || e.kills - (e.perchK || 0) >= 2) { const c = P.filter(q => q !== e.perch).sort((a, b) => Math.hypot(a.lx - m.x, a.lz - m.z) - Math.hypot(b.lx - m.x, b.lz - m.z))[0] || e.perch; e.perch = c; e.perchK = e.kills; }
+        const q = e.perch; return { x: q.x, z: q.z, speed: 4.8, hold: true, face: Math.atan2(q.lx - q.x, q.lz - q.z), crouch: false }; }
+    }
+    if ((e.cls === 'fla' || task === 'flanco') && m.type === 'attack') {
+      const F = (info.flanks || []).filter(f => f.team === team);
+      if (F.length) { if (!e.flk || e.flk.m !== m) { const f = F.slice().sort((a, b) => near2(a.path[a.path.length - 1], m.x, m.z) - near2(b.path[b.path.length - 1], m.x, m.z))[0]; let i0 = 0, bd = 1e9; f.path.forEach((p, i) => { const d = near2(p, e.p.x, e.p.z); if (d < bd) { bd = d; i0 = i; } });
+          e.flk = { f, i: near2(f.path[f.path.length - 1], m.x, m.z) < 25 ? i0 : f.path.length, m }; }   // sólo si la ruta lleva cerca del punto (a la A, junto a la base, se va derecho)
+        const fk = e.flk; while (fk.i < fk.f.path.length && near2(fk.f.path[fk.i], e.p.x, e.p.z) < 4) fk.i++;
+        if (fk.i < fk.f.path.length) { const [x, z] = fk.f.path[fk.i]; return { x, z, speed: 5.6, hold: false }; } }
+    }
+    if (e.cls === 'apo' && m.type === 'attack') {
+      if (!e.apoPt || e.apoPt.m !== m) { const L = s.leader && s.leader !== e ? s.leader.p : e.p, dx = L.x - m.x, dz = L.z - m.z, l = Math.hypot(dx, dz) || 1; let x = m.x + dx / l * 16, z = m.z + dz / l * 16;
+        const cp = MX.coverPoint({ p: { x, z } }, m.x, m.z); if (cp && Math.hypot(cp.x - x, cp.z - z) < 6) { x = cp.x; z = cp.z; } else { const q = MX.navNear(x, z); x = q.x; z = q.z; } e.apoPt = { m, x, z }; }
+      return { x: e.apoPt.x, z: e.apoPt.z, speed: 4.6, hold: true, face: Math.atan2(m.x - e.apoPt.x, m.z - e.apoPt.z), crouch: false };
+    }
+    return null;
+  }
+  { const SQ = MX.SQ, gF = SQ && SQ.goalFor; if (gF) SQ.goalFor = e => { if (MX.liga && e.prof && !e.isPlayer && e.sqd && e.st !== 'fight' && !e.dwn && !(e.sqd.contact && MX.M.t - e.sqd.contact.t < 6)) { const g = ligaGoal(e); if (g) return g; } return gF(e); }; }
   /* botón en la pantalla de inicio y apertura directa con ?liga=1 */
   const addStart = () => { const st = document.getElementById('start'); const box = st && st.querySelector('div'); if (!box || document.getElementById('goLiga')) return;
     const p = h('p'), b = h('button', { id: 'goLiga', style: 'font-size:15px;padding:10px 24px;border-radius:8px;border:0;background:#6dff9a;color:#06101f;font-weight:800' }, 'LIGA 5 vs 5 · MODO OFICIAL');

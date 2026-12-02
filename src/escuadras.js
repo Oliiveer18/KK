@@ -123,9 +123,30 @@ function ligaAssign(s) {
   if (threatened && dist(threatened, L.p) < 60) tg = threatened;
   else if (plan && (plan.owner !== t || style === 'def')) tg = plan;
   else { const nm = O.filter(o => o.owner !== t).sort((a, b) => dist(a, L.p) - dist(b, L.p)); tg = nm[0] || plan || O[1]; }
+  const live = s.members.filter(alive), iq = live.length ? live.reduce((a, e) => a + (e.prof ? e.prof.iq : .5), 0) / live.length : .5;
+  /* en inferioridad clara (lo que ve la escuadra): se retira a cubierto hacia lo propio y se reagrupa, en vez de morir uno a uno */
+  const seen = new Set(); for (const e of live) if (e.vis && e.tgt && e.tgt.team !== undefined && e.tgt.team !== t && alive(e.tgt) && dist(e.tgt.p, L.p) < 30) seen.add(e.tgt);
+  const kn = SQ.seen && SQ.seen[t]; if (kn) for (const f of M.ents) if (f.team !== t && f.team >= 0 && alive(f) && dist(f.p, L.p) < 28 && M.t - (kn.has(f) ? kn.get(f) : -99) < 4) seen.add(f);   // y lo que la facción ha visto hace nada
+  if (live.length && seen.size >= live.length + (iq > .55 ? 1 : 2) && !(s.retreatT > M.t)) { const back = O.filter(o => o.owner === t).sort((a, b) => dist(a, L.p) - dist(b, L.p))[0] || places().ref[t];
+    s.retreatT = M.t + 6 + (1 - iq) * 3; s.stage = null; s.mission = { type: 'hold', x: back.x, z: back.z, name: 'repliegue' }; s.missionT = M.t; s.ap = null; return; }
+  if (s.retreatT > M.t) return;
   const type = tg.owner === t ? 'hold' : 'attack';
+  /* no se entra de uno en uno: antes de atacar, la escuadra se reúne a cubierto a ~22 m del punto hasta ser al menos 3 (o todos si son menos) */
+  if (type === 'attack' && live.length >= 2 && dist(L.p, tg) > 26 && s.ligaTask !== 'flanco') {   // (los de la ruta de flanqueo no esperan: su trabajo es llegar por otro lado)
+    if (!s.stage || s.stage.tgt !== tg) { const ref = places().ref[t], dx = ref.x - tg.x, dz = ref.z - tg.z, l = Math.hypot(dx, dz) || 1, q = navNear(tg.x + dx / l * 22, tg.z + dz / l * 22); s.stage = { tgt: tg, x: q.x, z: q.z, t: M.t, go: false }; }
+    const at = live.filter(e => dist(e.p, s.stage) < 9).length, need = Math.min(3, live.length);
+    if (!s.stage.go && (at >= need || M.t - s.stage.t > 25 - iq * 8)) s.stage.go = true;
+    if (!s.stage.go) { if (!s.mission || s.mission.name !== 'reunión' || s.mission.x !== s.stage.x) { s.mission = { type: 'hold', x: s.stage.x, z: s.stage.z, name: 'reunión' }; s.missionT = M.t; s.ap = null; } return; }
+  } else if (type !== 'attack') s.stage = null;
   if (!s.mission || s.mission.x !== tg.x || s.mission.z !== tg.z || s.mission.type !== type) { s.mission = { type, x: tg.x, z: tg.z, name: tg.name }; s.missionT = M.t; s.ap = null; }
 }
+SQ.ligaAssign = s => ligaAssign(s);
+/* liga: cobrarse la baja — al caer un compañero, la escuadra cercana se orienta y apoya hacia quien lo tumbó */
+SQ.ligaTrade = (v, killer) => {
+  if (!MX.liga || !killer || killer.team === v.team) return;
+  for (const s of SQ.list) { if (s.team !== v.team || s.playerLead) continue; const L = s.leader; if (!L || dist(L.p, v.p) > 35) continue;
+    const by = s.members.filter(alive).sort((a, b) => dist(a.p, killer.p) - dist(b.p, killer.p))[0]; s.contact = { x: killer.p.x, z: killer.p.z, t: M.t, foe: killer, by }; }
+};
 /* MANDO DE LA FACCIÓN: cada punto se puntúa por valor (la Plaza vale más; robar uno enemigo, más), distancia, carga (cuántas escuadras propias ya van) y presencia enemiga; una escuadra
    de reserva o de mantener acude como refuerzo a un punto propio donde hay más enemigos que amigos. */
 function objLoad(t, o, except) { let n = 0; for (const q of SQ.list) if (q.team === t && q !== except && q.mission && q.mission.x !== undefined && Math.abs(q.mission.x - o.x) < 5 && Math.abs(q.mission.z - o.z) < 5) n++; return n; }
@@ -601,7 +622,7 @@ SQ.update = dt => {
   if (SQ.objs.length) { SQ.objT = (SQ.objT || 0) - dt; if (SQ.objT <= 0) { objTick(.5 - SQ.objT); SQ.objT = .5; } }
   tB = performance.now(); SQ.pm.obj = Math.max(SQ.pm.obj || 0, tB - tA); tA = tB; hudTick(dt); SQ.pm.hud = Math.max(SQ.pm.hud || 0, performance.now() - tA);
 };
-SQ.onDeath = e => { const s = e.sqd; if (s && s.leader === e) electLeader(s); };
+SQ.onDeath = e => { const s = e.sqd; if (s && s.leader === e) electLeader(s); if (MX.liga && SQ.ligaTrade) SQ.ligaTrade(e, e.lastAtt); };
 function restorePlayerLead() {                                                          // al reaparecer O al ser reanimado, el jugador que era líder recupera el mando y su escuadra se reagrupa con él (antes: «mantener» a 100–470 m); si cedió el mando a propósito, no
   const e = MX.pl; if (!e || e.dead || e.dwn || !e.sqd || !e.sqd.plLost || M.t - e.sqd.plLost < 1) return; const s = e.sqd; if (!s.members.some(m => !m.isPlayer && !m.dead)) return;
   s.plLost = 0; s.playerLead = true; s.order = { type: 'regroup', t: M.t, fin: M.t + 14 }; s.mission = { type: 'free' }; electLeader(s, true);
