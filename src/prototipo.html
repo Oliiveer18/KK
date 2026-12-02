@@ -644,7 +644,8 @@ if (window.visualViewport) visualViewport.addEventListener('resize', fitView);
 if (!matchMedia('(pointer:coarse)').matches) setTimeout(begin, 6000);   // en táctil espera a que elijas el modo (si no, a los 6 s arrancaba solo el polígono)   // se cierra solo
 if (/partida|mapa=3/.test(location.search + location.hash)) MX.want = true;
 if (new URLSearchParams(location.search).get('mapa') === '4') MX.want = MX.campaign = true;
-{ const mp = new URLSearchParams(location.search).get('mapa'); if (mp === '5' || mp === '6') { MX.want = MX.campaign = MX.district = true; MX.dataId = mp === '6' ? 'M2' : 'M1'; } }   // distrito: 5 = M1 (250 m), 6 = completo (1 km²)
+{ const mp = new URLSearchParams(location.search).get('mapa'); if (mp === '7') { MX.want = MX.campaign = MX.district = MX.liga = true; MX.dataId = 'M3'; }   // liga: dominio 5 vs 5
+  if (mp === '5' || mp === '6') { MX.want = MX.campaign = MX.district = true; MX.dataId = mp === '6' ? 'M2' : 'M1'; } }   // distrito: 5 = M1 (250 m), 6 = completo (1 km²)
 for (const event of ['pointerdown', 'touchstart', 'click']) {
   for (const id of ['goMatch', 'goCampaign']) {
     $(id).addEventListener(event, () => {
@@ -2477,5 +2478,6 @@ if (document.readyState === 'complete') requestAnimationFrame(frame); else windo
 <script src="partida.js"></script>
 <script src="zombis.js"></script>
 <script src="escuadras.js"></script>
+<script src="liga.js"></script>
 </body>
 </html>

@@ -65,7 +65,7 @@ function flush(group, buckets) {                                                
 MAPA.build = function (D) {
   MAPA.clear(); const group = new THREE.Group(); scene.add(group); const B = {}, add = (c, x, y, z, w, h, d) => (B[c] || (B[c] = [])).push(mkBox(x, y, z, w, h, d));
   const rect = (t, x, z, w, d) => add(SURF[t][0], x, SURF[t][1] / 2, z, w, SURF[t][1], d), mark = (c, x, z, w, d) => add(MARK[c], x, .0145, z, w, .006, d);
-  const out = { half: D.half, spawns: [[], [], [], []], hot: (D.hot || []).slice(), walls: [], props: [], buildings: [], rails: [], group };
+  const out = { half: D.half, halfZ: D.halfZ, spawns: [[], [], [], []], hot: (D.hot || []).slice(), walls: [], props: [], buildings: [], rails: [], group };
   if (D.ground) OBJ.setGround(SURF[D.ground][0]);
   /* sin parpadeo: bajo cada edificio se recortan las superficies que quedarían a la altura de su suelo o por encima (tierra, hormigón, adoquín…);
      si no, el suelo de la tienda y el del terreno compiten píxel a píxel al entrar (el tejado deja de taparlo) */

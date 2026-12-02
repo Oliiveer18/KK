@@ -54,7 +54,8 @@ function buildDistrict() {                                                      
   grid.visible = false;                                                             // la cuadrícula de referencia de la arena no se usa en el distrito
   const D = MAPA.build(MAPA.data[MX.dataId || 'M1']());
   if (D.info && D.info.refugeRects && typeof OBRAS !== 'undefined' && OBRAS.adopt) OBRAS.adopt(D.info.refugeRects);   // muros y portones de los refugios del distrito: obras de su facción (reparar y mejorar)
-  WORLD.x = WORLD.z = D.half - .6; border.scale.set(WORLD.x / 40, 1, WORLD.z / 40); ground.scale.set(Math.max(1, (D.half * 2 + 20) / 120), Math.max(1, (D.half * 2 + 20) / 120), 1);
+  WORLD.x = D.half - .6; WORLD.z = (D.halfZ || D.half) - .6;   // mapas rectangulares (dominio 5 vs 5: 110 × 70 m)
+  border.scale.set(WORLD.x / 40, 1, WORLD.z / 40); ground.scale.set(Math.max(1, (D.half * 2 + 20) / 120), Math.max(1, (D.half * 2 + 20) / 120), 1);
   for (const w of D.walls) M.walls.push(w);
   for (let tm = 0; tm < 4; tm++) M.spawn[tm] = D.spawns[tm].map(s => ({ x: s.x, z: s.z, yaw: s.yaw }));
   HOT.length = 0; for (const h of D.hot) HOT.push(h);
@@ -493,7 +494,7 @@ function think(e) {
 
   if (seen) { if (e.tgt !== seen) { e.tgt = seen; e.reactT = 0; e.leadK = rr(.6, 1.05);
     /* reacción humana (campaña): tarda más si le pilla de lado o de espaldas y si está lejos; el que embosca gana, pero el emboscado tiene un instante para cubrirse */
-    if (MX.campaign) { const off = Math.abs(angDiff(e.yaw, Math.atan2(seen.p.x - e.p.x, seen.p.z - e.p.z))), dd = Math.hypot(seen.p.x - e.p.x, seen.p.z - e.p.z); e.reactNeed = df.react + rr(.08, .28) + (off > 1 ? .3 : off > .5 ? .12 : 0) + Math.min(.2, dd / 120); } else e.reactNeed = df.react; } e.vis = true; e.seenT = M.t; e.ls.x = seen.p.x; e.ls.z = seen.p.z; } else e.vis = false;
+    if (MX.campaign) { const off = Math.abs(angDiff(e.yaw, Math.atan2(seen.p.x - e.p.x, seen.p.z - e.p.z))), dd = Math.hypot(seen.p.x - e.p.x, seen.p.z - e.p.z); e.reactNeed = Math.max(.25, df.react + rr(.08, .28) + (off > 1 ? .3 : off > .5 ? .12 : 0) + Math.min(.2, dd / 120) + (e.prof ? e.prof.reactAdd : 0)); } else e.reactNeed = df.react; } e.vis = true; e.seenT = M.t; e.ls.x = seen.p.x; e.ls.z = seen.p.z; } else e.vis = false;
   if (e.vis) { const sx = e.p.x + Math.sin(e.yaw) * .6, sz = e.p.z + Math.cos(e.yaw) * .6; e.dT = Math.hypot(e.tgt.p.x - e.p.x, e.tgt.p.z - e.p.z); e.canShoot = segClear(sx, sz, e.tgt.p.x, e.tgt.p.z, e.cover, null, false) && !smokeBlock(sx, sz, e.tgt.p.x, e.tgt.p.z); } else e.canShoot = false;
   const tac = MX.campaign && MX.SQ && e.sqd;                                         // campaña: táctica de escuadra (no se persigue ni se va a buscar al que dispara)
   if (tac && !e.vis && e.hitSrc && M.t - e.lastAttT < .6) MX.SQ.contact(e, { p: e.hitSrc, team: -1 });
@@ -563,7 +564,7 @@ function aimFire(e, dt) {
   if (e.vis && e.tgt && !e.tgt.dead) {
     const t = e.tgt, d = e.dT, tof = d / ((w.bal.v || 24) * .9), lx = t.p.x + t.v.x * tof * e.leadK, lz = t.p.z + t.v.z * tof * e.leadK;
     clean = Math.atan2(lx - e.p.x, lz - e.p.z);
-    e.errT -= dt; if (e.errT <= 0) { e.errT = rr(.2, .4); e.err = clamp(gauss() * df.err * Math.pow(Math.max(d, 3) / 10, .7) * (Math.hypot(e.v.x, e.v.z) > 1 ? 1.3 : 1) * (1 - e.crouch * .15) * (1 + 2.2 * (e.supp || 0)) * (MX.campaign ? 1 + 1.1 * Math.max(0, 1 - (e.engT || 0) / 1.1) : 1), -.3, .3); }   // campaña: los primeros disparos de un encuentro fallan más (la puntería se asienta en ~1,1 s)   // suprimido: peor puntería
+    e.errT -= dt; if (e.errT <= 0) { e.errT = rr(.2, .4); e.err = clamp(gauss() * df.err * Math.pow(Math.max(d, 3) / 10, .7) * (Math.hypot(e.v.x, e.v.z) > 1 ? 1.3 : 1) * (1 - e.crouch * .15) * (1 + 2.2 * (e.supp || 0) * (e.prof ? e.prof.suppK : 1)) * (e.prof ? e.prof.errK : 1) * (MX.campaign ? 1 + 1.1 * Math.max(0, 1 - (e.engT || 0) / 1.1) : 1), -.3, .3); }   // campaña: los primeros disparos de un encuentro fallan más (la puntería se asienta en ~1,1 s)   // suprimido: peor puntería
     want = clean + e.err;
   } else if (MX.campaign && MX.SQ && e.sqd && e.reloadT < 0 && e.ammo > 0 && !w.launch) {                 // fuego de supresión: a la zona del contacto o a donde ordenó el jugador
     const sp = MX.SQ.supPoint(e);
@@ -637,7 +638,7 @@ function moveBot(e, dt) {
   if (MX.campaign && e.cover && isParapet(e.cover) && spd < .5) crT = e.reloadT >= 0 || e.hp < 40 ? 1 : 0;   // tras el muro: de pie disparando por encima; agachado sólo para recargar o con poca vida
   if (e.nudge) { dx += -dz * e.nudge * .5; dz += dx * e.nudge * .5; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
   e.crouchT = crT; e.crouch = damp(e.crouch, crT, 7, dt);
-  const sMax = spd * (1 - .5 * e.crouch), tx = dx * sMax, tz = dz * sMax, ax = tx - e.v.x, az = tz - e.v.z, l = Math.hypot(ax, az), step = 32 * dt;
+  const sMax = spd * (1 - .5 * e.crouch) * (e.prof ? e.prof.spdK : 1), tx = dx * sMax, tz = dz * sMax, ax = tx - e.v.x, az = tz - e.v.z, l = Math.hypot(ax, az), step = 32 * dt;
   if (e.dashT > 0) { e.dashT -= dt; e.v.x = e.dashX * 17; e.v.z = e.dashZ * 17; e.crouch = 0; }        // dash: 17 m/s durante 0,18 s (como el jugador)
   else if (l <= step) { e.v.x = tx; e.v.z = tz; } else { e.v.x += ax / l * step; e.v.z += az / l * step; }
   e.p.x += e.v.x * dt; e.p.z += e.v.z * dt; collide(e.p, .38, 2.6);
@@ -692,7 +693,7 @@ function respawn(e) {
   e.p.set(s.x, 0, s.z); e.v.set(0, 0, 0); e.hp = HP; e.sh = MX.campaign ? INVENTARIO.protection(e) : SH; e.bH.fill = e.bH.chunk = HP; e.bS.fill = e.bS.chunk = e.sh; e.tgp.hp = HP; e.dead = false; e.inv = INV_T; e.lastHurt = -99; e.lastAtt = null; e.hitSrc = null; e.yaw = e.body = s.yaw; e.cover = null; e.dwn = false; e.revived = false; if (!MX.campaign) e.kits = 1; e.rescuer = null; e.rt = null; e.revP = 0; dwnFxClear(e); if (MX.campaign) e.kitShown = null; syncKit(e);
   if (MX.SQ && MX.campaign) MX.SQ.onRespawn(e);
   if (e.isPlayer) return respawnPlayer(e);
-  unbake(e); setWeapon(e, pickWeaponIdx()); e.gCount = 3; e.sCount = 2; e.st = 'push'; e.goal = null; e.path = null; e.tgt = null; e.vis = false; e.reactT = 0; e.canShoot = false; e.wantThrow = null; e.holdT = 0;
+  unbake(e); setWeapon(e, e.prof && MX.roleWeapon ? MX.roleWeapon(e) : pickWeaponIdx()); e.gCount = 3; e.sCount = 2; e.st = 'push'; e.goal = null; e.path = null; e.tgt = null; e.vis = false; e.reactT = 0; e.canShoot = false; e.wantThrow = null; e.holdT = 0;
   e.crouch = e.crouchT = 0; e.kick = 0; e.fireCd = rr(.2, .6); e.pause = 0; e.burst = 0; e.gCd = rr(4, 10); e.sCd = 6; e.walk = 0; e.stuckN = 0; e.nudge = 0; e.py = 1.1; e.thinkT = rnd() * .12; e.ring.visible = true; e.root.visible = true;
 }
 let corpseP = null;
@@ -731,6 +732,7 @@ function goDown(e, dx, dz) {
   dwnFxMake(e);
 }
 function revive(t, by) {                                                           // completada: gasta el kit, vuelve con vida parcial y no puede volver a ser reanimado en esta vida
+  if (by) by.revs = (by.revs || 0) + 1;                                              // estadística: reanimaciones
   by.kits--; syncKit(by); if (by.rt === t) by.rt = null;
   t.dwn = false; t.revived = true; t.rescuer = null; t.revP = 0; t.hp = REV_HP; t.sh = INVENTARIO.protection(t); t.bH.fill = t.bH.chunk = REV_HP; t.bS.fill = t.bS.chunk = t.sh; t.tgp.hp = REV_HP; t.inv = .8; t.lastHurt = M.t;
   dwnFxClear(t);
@@ -752,7 +754,7 @@ function rescueBot(e, dt) {                                                     
     moveBot(e, dt); return true;
   }
   e.v.set(0, 0, 0); e.yaw = e.body = Math.atan2(dx, dz); e.crouch = damp(e.crouch, 1, 7, dt); e.firing = false;      // arrodillado junto al caído
-  t.revP += dt / REV_T; MX.reviveFx(t, t.revP);
+  t.revP += dt / REV_T * (e.prof ? e.prof.revK : 1); MX.reviveFx(t, t.revP);
   if (t.revP >= 1) revive(t, e);
   return true;
 }
@@ -947,15 +949,16 @@ MX.restart = () => {
 MX.start = () => {
   buildMap();
   const pl = makeEnt(0, 0, true); MX.pl = pl; M.ents.push(pl);
-  const teams = MX.campaign ? 4 : 2;
-  const members = MX.campaign ? clamp(+new URLSearchParams(location.search).get('bots') || 25, 4, 25) : 6;   // campaña: 25 combatientes por facción (el jugador cuenta dentro de Azul); ?mapa=4&bots=N lo reduce para pruebas
+  const teams = MX.liga ? 2 : MX.campaign ? 4 : 2;                                  // liga: 5 contra 5
+  const members = MX.liga ? 5 : MX.campaign ? clamp(+new URLSearchParams(location.search).get('bots') || 25, 4, 25) : 6;   // campaña: 25 combatientes por facción (el jugador cuenta dentro de Azul); ?mapa=4&bots=N lo reduce para pruebas
   M.score = Array(teams).fill(0);
   for (let team = 0; team < teams; team++) {
     for (let n = team === 0 ? 1 : 0; n < members; n++) M.ents.push(makeEnt(team, n, false));
   }
   if (MX.campaign) { $('mxScore').textContent = ''; $('mxScore').style.display = 'none'; document.body.classList.add('camp'); }   // campaña: el marcador es el de dominio (escuadras.js)
   for (const g of grens) g.own = null; while (grens.length < 14) { const m = new THREE.Mesh(geoBall, grens[0].m.material.clone()); m.scale.set(.09, .09, .09); m.castShadow = true; m.visible = false; scene.add(m); grens.push({ m, p: new V3(), v: new V3(), fuse: 0, on: false, own: null }); }
-  M.built = true; MX.on = true; hud.style.display = 'block'; if (MX.zom && MX.campaign) MX.zom.init();
+  M.built = true; MX.on = true; hud.style.display = 'block'; if (MX.zom && MX.campaign && !MX.liga) MX.zom.init();
+  if (MX.liga && MX.ligaSetup) MX.ligaSetup(M.ents);                               // liga: ficha de cada bot (rol, atributos, rasgos) y plan (quién va a A, B, C)
   for (const e of M.ents) respawn(e);
   if (MX.campaign && MX.SQ) MX.SQ.init();
   forceWeapon(M.slots[0]);

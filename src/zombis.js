@@ -371,7 +371,7 @@ const _bp = new V3(), BAR_GAP = .5;                                             
 
 let barList = [];
 function updBars(dt) {
-  zbHold.style.display = MX.on && MX.campaign ? 'block' : 'none'; let n = 0; barList = [];
+  zbHold.style.display = MX.on && MX.campaign && !MX.liga ? 'block' : 'none'; let n = 0; barList = [];
   for (const z of Z) {
     if (z.dead || n >= 14) continue; const age = M.t - z.brk; if (age > 4) continue;
     const ratio = clamp(z.hp / z.maxhp, 0, 1); if (ratio < z.bf - .004) z.bw = .55;
@@ -403,7 +403,7 @@ function farStep(z, dt) {
   z.yaw = Math.atan2(dx, dz);
 }
 MX.zom.update = dt => {
-  if (!MX.campaign || !M.built) return; dt = Math.min(dt, .05); zt += dt; astar = 3; extraA = 0;
+  if (!MX.campaign || MX.liga || !M.built) return; dt = Math.min(dt, .05);   // liga 5 vs 5: sin zombis zt += dt; astar = 3; extraA = 0;
   popT -= dt; if (popT <= 0) { popT = 3; if (!MX.zom.noRestock) restock(); }
   for (const h of HORDES) stepHorde(h, dt);
   grid.clear(); for (const z of Z) { if (z.dead) continue; const k = gk(z.p.x, z.p.z); let a = grid.get(k); if (!a) { a = []; grid.set(k, a); } a.push(z); }

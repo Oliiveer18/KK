@@ -56,9 +56,15 @@ function join(e, s, silent) {
   s.members.push(e); e.sqd = s; e.sq = s.id; e.slot = s.members.length - 1; e.goal = null; e.path = null;
   if (!silent && (s.members.includes(MX.pl) || (o && o.members.includes(MX.pl)))) toast(e.id + (e.isPlayer ? '' : '') + ' se une a ' + s.name);
 }
+SQ.TN = TN;
 SQ.init = () => {
   SQ.list = []; SQ.uid = 0; PL = null;
-  for (let t = 0; t < 4; t++) {
+  if (MX.liga) for (let t = 0; t < 2; t++) {                                         // liga: un grupo por tarea del plan (conmigo, A, B, C)
+    const ents = M.ents.filter(e => e.team === t), G = {};
+    ents.forEach((e, i) => { const k = e.isPlayer ? 'conmigo' : (e.ligaTask || (t === 0 ? 'conmigo' : ['C', 'B', 'B', 'A', 'C'][i % 5])); (G[k] = G[k] || []).push(e); });   // sin plan: el rojo reparte C, B, B, A, C
+    for (const k in G) { const sq = mkSquad(t, { type: 'hold' }); sq.ligaTask = k; sq.ligaStyle = G[k][0].ligaStyle || ''; for (const e of G[k]) join(e, sq, true); }
+  }
+  else for (let t = 0; t < 4; t++) {
     const ents = M.ents.filter(e => e.team === t); if (!ents.length) continue; let k = 0;
     for (let i = 0; i < SIZES.length && k < ents.length; i++) { const s = mkSquad(t, { type: ROLE0[i] }); for (let j = 0; j < SIZES[i] && k < ents.length; j++) join(ents[k++], s, true); }
     while (k < ents.length) join(ents[k++], SQ.list.filter(s => s.team === t)[0], true);
@@ -70,7 +76,7 @@ SQ.init = () => {
 };
 
 /* ---------- liderazgo: el mejor vivo y en pie ---------- */
-const merit = e => e.kills * 6 + (e.vet || 0) * 3 + Math.min(M.t - (e.lifeStart || 0), 600) / 60 - e.deaths * .5;
+const merit = e => e.kills * 6 + (e.vet || 0) * 3 + (e.prof ? e.prof.at.lid * .8 : 0) + Math.min(M.t - (e.lifeStart || 0), 600) / 60 - e.deaths * .5;
 function electLeader(s, quiet) {
   const pl = MX.pl, prev = s.leader;
   if (s.playerLead && pl && pl.sqd === s && (pl.dead || pl.dwn)) {                   // el jugador líder cae: el mejor vivo toma el mando y la escuadra se queda donde está
@@ -85,8 +91,21 @@ function electLeader(s, quiet) {
 
 /* ---------- mando de cada facción: misiones (cada ~12 s, escalonado) ---------- */
 function strength(s) { return s.members.filter(alive).length; }
+/* liga: el mando de cada equipo reparte sus grupos entre A, B y C. Prioridad: (1) un punto nuestro que nos están quitando, (2) el punto del plan si no es nuestro,
+   (3) el punto más cercano que no es nuestro; con todo en orden, cada grupo guarda el suyo (los defensivos se quedan siempre en su punto) */
+function ligaAssign(s) {
+  const t = s.team, O = SQ.objs; if (!O.length) return; const L = s.leader || s.members[0]; if (!L) return;
+  const plan = s.ligaTask && s.ligaTask.length === 1 ? O.find(o => o.code === s.ligaTask) : null, style = s.ligaStyle || '';
+  const threatened = O.filter(o => o.owner === t && (o.contested || (o.capBy >= 0 && o.capBy !== t && o.cap > .15))).sort((a, b) => dist(a, L.p) - dist(b, L.p))[0];
+  let tg = null;
+  if (threatened && dist(threatened, L.p) < 60) tg = threatened;
+  else if (plan && (plan.owner !== t || style === 'def')) tg = plan;
+  else { const nm = O.filter(o => o.owner !== t).sort((a, b) => dist(a, L.p) - dist(b, L.p)); tg = nm[0] || plan || O[1]; }
+  const type = tg.owner === t ? 'hold' : 'attack';
+  if (!s.mission || s.mission.x !== tg.x || s.mission.z !== tg.z || s.mission.type !== type) { s.mission = { type, x: tg.x, z: tg.z, name: tg.name }; s.missionT = M.t; s.ap = null; }
+}
 function assignMission(s) {
-  if (s.playerLead) return;
+  if (s.playerLead) return; if (MX.liga) return ligaAssign(s);
   const pl = places(), t = s.team, ref = pl.ref[t], m = s.mission, st = strength(s), tot = s.members.length;
   if (m.type !== 'defend' && tot >= 2 && st <= Math.max(1, Math.floor(tot * .4))) { s.mission = { type: 'defend', x: ref.x, z: ref.z, regroup: true }; s.missionT = M.t; return; }   // muy mermada: se repliega a reorganizarse
   if (m.regroup && st >= Math.ceil(tot * .75)) s.mission = { type: s.baseType || 'hold' };                                                                  // reorganizada: vuelve a lo suyo
@@ -277,7 +296,7 @@ SQ.update = dt => {
   padTick(dt);
   for (const e of M.ents) { if (e.supp) e.supp = Math.max(0, e.supp - dt * (M.t - (e.suppT || 0) > 1.2 ? .35 : .08)); }
   SQ.eT = (SQ.eT || 0) - dt; if (SQ.eT <= 0) { SQ.eT = .5; for (const s of SQ.list) electLeader(s); }
-  for (let t = 0; t < 4; t++) { SQ.cmdT[t] -= dt; if (SQ.cmdT[t] <= 0) { SQ.cmdT[t] = 12; for (const s of SQ.list) if (s.team === t) assignMission(s); } }
+  for (let t = 0; t < 4; t++) { SQ.cmdT[t] -= dt; if (SQ.cmdT[t] <= 0) { SQ.cmdT[t] = MX.liga ? 4 : 12; for (const s of SQ.list) if (s.team === t) assignMission(s); } }
   SQ.balT -= dt; if (SQ.balT <= 0) { SQ.balT = SQ_BAL; for (let t = 0; t < 4; t++) rebalance(t); }
   const s = MX.pl && MX.pl.sqd;
   if (s && s.order) { if (s.order.type === 'cover' && M.t - s.order.t > 10) s.order = s.order.prev; if (s.order.type === 'regroup' && M.t - s.order.t > 12) s.order = { type: 'follow' }; }
@@ -299,10 +318,14 @@ const OBJ_R = { PLAZA: 12, FAB: 12, EST: 12, REF: 12 }, CAP_N = 10, CAP_C = 10, 
    CAPTURA (10 s, pasa a tu color). Más compañeros dentro aceleran (hasta ×1,6). Con enemigos vivos dentro: DISPUTADO (se congela). Si sales, lo avanzado
    baja poco a poco (y deprisa si los dueños vuelven a pisarlo). Cada 5 s cada facción suma 1 punto por punto propio y 2 por punto común: la primera en
    llegar a la META gana la partida. Zonas de 8 m (12 m la Plaza, las Fábricas y las Estaciones); los comunes llevan letra (A–E). */
-const META = 1000, TICK = 5, CODES = { PLAZA: ['A'], FAB: ['B', 'C'], EST: ['D', 'E'] };
+const META = MX.liga ? 200 : 1000, TICK = 5, CODES = { PLAZA: ['A'], FAB: ['B', 'C'], EST: ['D', 'E'] };
 SQ.objs = []; SQ.score = [0, 0, 0, 0]; SQ.meta = META; SQ.scoreT = 0; SQ.winner = -1;
 function objInit() {
   SQ.objs = []; SQ.score = [0, 0, 0, 0]; SQ.scoreT = 0; SQ.winner = -1; const info = MAPA.built && MAPA.built.info && MX.district ? MAPA.built.info : null; if (!info) return;
+  if (MX.liga) {                                                                     // dominio 5 vs 5: tres puntos A, B, C (todos neutrales, 1 punto cada uno)
+    for (const p of info.places) if (p.id === 'DOM') SQ.objs.push({ id: 'DOM', code: p.code, name: p.name.replace(/\s*\(.*?\)/g, ''), x: p.x, z: p.z, r: p.code === 'B' ? 9 : 8, owner: -1, home: -1, shared: false, cap: 0, capBy: -1, contested: false, ring: null, n: [0, 0, 0, 0] });
+    return;
+  }
   const used = {};
   for (const p of info.places) {
     const own = p.id === 'PUE' && p.fac >= 0,   /* 13 puntos: 4 refugios, 4 puestos avanzados y 5 comunes (farmacia, tienda, clínica y granjas quedan como lugares con botín) */ shared = ['FAB', 'EST', 'PLAZA'].includes(p.id); if (!own && !shared) continue;
@@ -327,7 +350,7 @@ function objTick(dt) {
         const prev = o.owner; o.cap = 0;
         if (prev >= 0) { o.owner = -1; o.capBy = t;                                  // neutralizado: sigue la captura sin soltar
           if (pl && t === pl.team) { toast('Neutralizado ' + o.name); beep('neu'); } else if (pl && prev === pl.team) { toast('Nos han neutralizado ' + o.name); beep('lost'); } }
-        else { o.owner = t; o.capBy = -1;
+        else { o.owner = t; o.capBy = -1; for (const e of M.ents) if (alive(e) && e.team === t && dist(e.p, o) < o.r) e.caps = (e.caps || 0) + 1;   // estadística: capturas
           if (pl && t === pl.team) { toast('Capturado ' + o.name); beep('cap'); } else if (pl && dist(pl.p, o) < 120) toast(TN[t] + ' captura ' + o.name); }
       } else if (pl && t !== pl.team && o.owner === pl.team && (!o.warnT || M.t - o.warnT > 20)) { o.warnT = M.t; toast('¡Están tomando ' + o.name + '!'); beep('warn'); }
     } else if (t === o.owner && t >= 0) o.cap = Math.max(0, o.cap - dt / CAP_N * 1.5);   // los dueños lo pisan: deshacen lo avanzado
@@ -352,8 +375,10 @@ SQ.beep = beep;
 const endEl = document.createElement('div'); endEl.id = 'domEnd'; endEl.style.cssText = 'position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;background:#0c1018d9;font:600 14px system-ui,-apple-system,sans-serif;color:#e8eef8;padding:16px';
 document.body.appendChild(endEl);
 function endCampaign(w) {
-  if (SQ.winner >= 0) return; SQ.winner = w; M.over = true; M.endT = 0; const pl = MX.pl, mine = pl && w === pl.team, hex = t => '#' + TEAM_COL[t].toString(16).padStart(6, '0');
-  const order = [0, 1, 2, 3].sort((a, b) => SQ.score[b] - SQ.score[a]);
+  if (SQ.winner >= 0) return;
+  if (MX.liga && MX.ligaEnd) { SQ.winner = w; M.over = true; M.endT = 0; beep(MX.pl && w === MX.pl.team ? 'cap' : 'lost'); MX.ligaEnd(w); return; }   /* liga: su propia pantalla (resultado, rendimiento, continuar) */
+  SQ.winner = w; M.over = true; M.endT = 0; const pl = MX.pl, mine = pl && w === pl.team, hex = t => '#' + TEAM_COL[t].toString(16).padStart(6, '0');
+  const order = (MX.liga ? [0, 1] : [0, 1, 2, 3]).sort((a, b) => SQ.score[b] - SQ.score[a]);
   const best = M.ents.filter(e => pl && e.team === pl.team).sort((a, b) => b.kills - a.kills).slice(0, 5);
   endEl.innerHTML = '<div style="background:#151b28;border:1px solid #2b3650;border-radius:14px;padding:18px 26px;text-align:center;max-width:min(520px,92vw)"><div style="font-size:26px;font-weight:800;color:' + hex(w) + '">' + (mine ? 'VICTORIA' : 'DERROTA') + '</div>' +
     '<div style="opacity:.75;margin:2px 0 12px">' + (mine ? 'Tu facción domina el distrito' : 'Gana ' + TN[w]) + '</div>' +
@@ -364,8 +389,9 @@ function endCampaign(w) {
   beep(mine ? 'cap' : 'lost');
 }
 SQ.endCampaign = endCampaign;
-SQ.respawnTime = e => { if (!SQ.objs.length) return null; const k = SQ.objs.filter(o => o.shared && o.owner === e.team).length; return Math.max(4, 9 - k) + (e.isPlayer ? 0 : rnd() * .8); };
+SQ.respawnTime = e => { if (MX.liga) return 6 + (e.isPlayer ? 0 : rnd() * .8); if (!SQ.objs.length) return null; const k = SQ.objs.filter(o => o.shared && o.owner === e.team).length; return Math.max(4, 9 - k) + (e.isPlayer ? 0 : rnd() * .8); };
 SQ.spawnFor = e => {                                                                 // reaparición adelantada en el puesto avanzado propio
+  if (MX.liga) return null;
   const rf = SQ.objs.find(o => o.refuge && o.home === e.team);
   if (rf && rf.owner !== e.team) {                                                   // nos han quitado el refugio: se reaparece en el punto propio más cercano a él que esté a salvo
     const ok = SQ.objs.filter(o => o.owner === e.team && !M.ents.some(q => alive(q) && q.team !== e.team && dist(q.p, o) < 35)).sort((a, b) => dist(a, rf) - dist(b, rf))[0];
@@ -407,7 +433,7 @@ SQ.capTick = () => {
   objHud(); const pl = MX.pl, on = MX.on && SQ.objs.length && !menuOpen && !TM.open;
   domEl.style.display = on ? 'flex' : 'none'; if (!on) { capEl.style.display = 'none'; return; }
   const hex = t => '#' + TEAM_COL[t].toString(16).padStart(6, '0'), held = [0, 0, 0, 0]; for (const o of SQ.objs) if (o.owner >= 0) held[o.owner]++;
-  domEl.innerHTML = [0, 1, 2, 3].map(t => '<div class="f' + (pl && t === pl.team ? ' me' : '') + '" style="color:' + hex(t) + '">' + SQ.score[t] + '<s>' + held[t] + '⚑</s><i><b style="width:' + Math.min(100, SQ.score[t] / META * 100) + '%;background:' + hex(t) + '"></b></i></div>').join('') + '<span class="m">/' + META + '</span>';
+  domEl.innerHTML = (MX.liga ? [0, 1] : [0, 1, 2, 3]).map(t => '<div class="f' + (pl && t === pl.team ? ' me' : '') + '" style="color:' + hex(t) + '">' + SQ.score[t] + '<s>' + held[t] + '⚑</s><i><b style="width:' + Math.min(100, SQ.score[t] / META * 100) + '%;background:' + hex(t) + '"></b></i></div>').join('') + '<span class="m">/' + META + '</span>';
   const here = pl && !pl.dead && SQ.objs.find(o => dist(pl.p, o) < o.r);
   capEl.style.display = here ? 'block' : 'none'; if (!here) return;
   const st = SQ.objState(here), prog = here.capBy >= 0 ? here.cap : here.owner >= 0 ? 1 : 0, c = here.contested ? '#ffd24a' : hex(here.capBy >= 0 ? here.capBy : here.owner >= 0 ? here.owner : pl.team);

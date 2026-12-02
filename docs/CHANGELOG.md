@@ -1,5 +1,11 @@
 # Changelog
 
+## Liga 5 vs 5: modo oficial sin conexión (02-12)
+- Mapa nuevo de dominio M3 (110 × 70 m, simétrico): bases azul y roja, puntos A, B y C, tres carriles con carácter distinto y líneas de cobertura con huecos. Partida suelta con `?mapa=7`.
+- Modo 5 contra 5 sin zombis, meta 200, sin empates; los grupos van a A, B o C según el plan y el mando de cada equipo reparte y recupera puntos.
+- Bots con ficha: rol (arma), 6 atributos que cambian su forma de jugar, rasgos, forma, nivel y experiencia.
+- Club y liga: plantilla de 7 bots, titulares y plan, 8 clubes a ida y vuelta, 4 divisiones con ascensos y descensos, mercado con tope salarial, lesiones y estadísticas. Detalle en `docs/LIGA.md`. Test `tests/liga.py`.
+
 ## 13 puntos de dominio (28-11)
 - Se dejan 13 puntos capturables: los 4 refugios, los 4 puestos avanzados (uno por cuarto) y los 5 comunes (A Plaza Mayor, B/C Fábricas, D/E Estación y supermercado). Farmacia, tienda, clínica y granjas siguen siendo lugares con botín, sin bandera. Puntos cada 5 s: puesto avanzado +1, comunes y refugios +2; meta 1.000.
 
