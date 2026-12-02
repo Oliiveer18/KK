@@ -1,5 +1,11 @@
 # Changelog
 
+## Alturas: torres y plataformas en el mapa de la liga (02-12)
+- Nuevo `src/alturas.js`: estructuras con altura real (plataforma, base maciza, parapeto de 1,05 m y rampa con escalones y barandillas). Cada personaje lleva su altura del suelo (`p.gy`).
+- Mapa de la liga: 2 torres de tirador por equipo (4,2 m, sustituyen a los miradores a ras de suelo) y 2 plataformas de 2,8 m junto al cruce B, simétricas.
+- Colisiones, balas, granadas, explosiones y visión con rango vertical: desde arriba se dispara a la calle por encima de lo bajo; agachado tras el parapeto no te ven; la base protege de lo que estalla debajo. Entre dos a ras de suelo todo sigue igual.
+- Jugador: la figura y la cámara suben con el suelo. Bots: suben y bajan por la rampa (el tirador va a su torre). Test `tests/alturas.py`.
+
 ## Identidad visual: menú y pantallas antes de jugar (02-12)
 - Sistema de diseño propio (`src/identidad.js`): fondo azul noche con retícula, naranja de marca, azul/rojo de equipo, oro para lo destacado; letra gruesa en mayúsculas, cifras tabulares y botones inclinados. Logotipo «Dominio»: hexágono con los puntos A · B · C.
 - Menú principal nuevo (Liga 5 vs 5, Partida rápida, Campaña, Enfrentamiento 6 vs 6, Polígono de tiro) con tu club guardado; ya no arranca nada al tocar el fondo, pulsar una tecla o esperar 6 s. Cruceta + ✕ en todos los menús.

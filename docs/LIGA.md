@@ -49,3 +49,8 @@ Con el mando: cruceta para moverse entre botones, ✕ para pulsar y ○ para vol
 - Portada: menú «Dominio · Liga oficial» (`src/identidad.js`), con la liga como opción principal y tu club guardado a la vista. Los enlaces directos (`?mapa=…`, `?liga=1`) no pasan por el menú.
 - Pantalla del club: escudo, división (Bronce, Plata, Oro, Élite con su color), temporada, dinero, tu nivel y el próximo rival con JUGAR; pestañas Plantilla, Plan, Clasificación, Calendario, Mercado e Historial.
 - Antes de cada jornada, previa con los dos escudos y tu alineación; al final, resultado con el mismo estilo.
+
+## Alturas
+- Torres de tirador (2 por equipo, 4,2 m) con la rampa hacia su base, y dos plataformas de 2,8 m a los lados del cruce B. Se sube por la rampa; la base es maciza.
+- Desde arriba se ve y se dispara por encima de la cobertura baja; de pie asomas por encima del parapeto, agachado quedas oculto. Lo que estalla al pie apenas daña arriba.
+- Los tiradores ocupan su torre; cualquier bot con su puesto arriba sube y baja solo.

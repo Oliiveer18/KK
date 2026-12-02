@@ -425,11 +425,17 @@ MAPA.data.M3 = function () {
   for (let x = -69, i = 0; x < -6; x += 2.2, i++) if (i % 4 !== 3 && (x < -27 || x > -12)) put('fence', x, 22, 0);
   for (const [x, z, t, g] of [[-50, -6, 'sandbags', H], [-50, 7, 'sandbags', H], [-24, -7, 'blocks', H], [-24, -1, 'barrier', H], [-62, -18, 'car', 0], [-31, -17, 'dumpster', 0], [-10, -16.5, 'palletBoxes', 0],
     [-58, 18, 'palletBoxes', 0], [-42, 17, 'car', 0], [-28, 19, 'crate', 0], [-8, 17.5, 'dumpster', 0], [-19, 12, 'crate', 0]]) put(t, x, z, g);
-  /* miradores de tirador (2 por equipo): muro bajo + sacos, con vista a un punto y salida hacia atrás */
-  const perch = (x, z, face, lx, lz) => { COMP.nest(D, { x, z, face }); both((team, px, pz) => { const [qx, qz] = team ? R(2, lx, lz) : [lx, lz]; D.info.perches.push({ team, x: px, z: pz, lx: qx, lz: qz }); }, x, z); };
-  perch(-54, -25, 's', -38, -4); perch(-20, -25, 's', 0, 0);
+  /* ALTURAS (alturas.js): torres de tirador (2 por equipo, 4,2 m, rampa hacia su base) y dos plataformas de 2,8 m sobre el cruce central (una a cada lado de B).
+     Cada estructura se anota girada para el otro equipo (la rampa, en sentido contrario). Los miradores de tirador están arriba (up). */
+  D.towers = []; const ROTD = { w: 'e', e: 'w', n: 's', s: 'n' };
+  const tower = (x, z, hx, hz, Y, dir, L) => { for (const k of [0, 2]) { const [a, b] = R(k, x, z); D.towers.push({ x: a, z: b, hx, hz, Y, dir: k ? ROTD[dir] : dir, L }); }
+    const rx = { w: -1, e: 1 }[dir] || 0, rz = { n: -1, s: 1 }[dir] || 0, len = hx + L + 1.6; COMP.reserve(D, x + rx * (len - hx) / 2, z + rz * (len - hz) / 2, rx ? (len + hx) / 2 + .4 : hx + 1, rz ? (len + hz) / 2 + .4 : hz + 1, 'torre'); };
+  const perch = (x, z, lx, lz) => { tower(x, z, 2, 2, 4.2, 'w', 7); const l = Math.hypot(lx - x, lz - z), px = x + (lx - x) / l * .8, pz = z + (lz - z) / l * .8;
+    both((team, qx, qz) => { const [ax, az] = team ? R(2, lx, lz) : [lx, lz]; D.info.perches.push({ team, x: qx, z: qz, lx: ax, lz: az, up: true }); }, px, pz); };
+  perch(-54, -24.6, -38, -4); perch(-20, -24.6, 0, 0);
+  tower(0, -13.75, 2.6, 1.8, 2.8, 'w', 5.5);
   /* rutas de flanqueo por equipo (las del Rojo, giradas): callejón norte hacia B y patio interior hacia B */
-  for (const path of [[[-60, -41], [-30, -41], [-8, -41], [-4, -14]], [[-48, 12], [-25, 12], [-19, 12], [-12, 12], [-6, 6]]]) for (const k of [0, 2]) D.info.flanks.push({ team: k ? 1 : 0, path: path.map(([x, z]) => R(k, x, z)) });
+  for (const path of [[[-60, -41], [-30, -41], [-8, -41], [-6, -19]], [[-48, 12], [-25, 12], [-19, 12], [-12, 12], [-6, 6]]]) for (const k of [0, 2]) D.info.flanks.push({ team: k ? 1 : 0, path: path.map(([x, z]) => R(k, x, z)) });
   /* cobertura garantizada (mitad oeste; se copia): nadie a más de 4,5 m de algo sólido tras lo que cubrirse */
   const COV = ['sandbags', 'barrier', 'palletBoxes', 'blocks', 'dumpster', 'crate', 'wallLow1', 'car', 'sandbags', 'palletBoxes'];
   const isCov = o => !/^(reserva|refugio)$/.test(o.t) && (o.hx > .3 || o.hz > .3);

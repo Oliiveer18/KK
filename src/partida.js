@@ -52,7 +52,8 @@ function buildDistrict() {                                                      
   for (let i_p = 0, A_p = props.slice(); i_p < A_p.length; i_p++) { const p = A_p[i_p]; scene.remove(p.g); const i = boxes.indexOf(p.box); if (i >= 0) boxes.splice(i, 1); }
   props.length = 0; AWAKE.clear(); for (const tg of targets) scene.remove(tg.g); targets.length = 0;
   grid.visible = false;                                                             // la cuadrícula de referencia de la arena no se usa en el distrito
-  const D = MAPA.build(MAPA.data[MX.dataId || 'M1']());
+  const DATA = MAPA.data[MX.dataId || 'M1'](), D = MAPA.build(DATA);
+  if (typeof ALT !== 'undefined') ALT.build(DATA.towers);                         // torres y plataformas con altura (mapa de la liga)
   if (D.info && D.info.refugeRects && typeof OBRAS !== 'undefined' && OBRAS.adopt) OBRAS.adopt(D.info.refugeRects);   // muros y portones de los refugios del distrito: obras de su facción (reparar y mejorar)
   WORLD.x = D.half - .6; WORLD.z = (D.halfZ || D.half) - .6;   // mapas rectangulares (dominio 5 vs 5: 110 × 70 m)
   border.scale.set(WORLD.x / 40, 1, WORLD.z / 40); ground.scale.set(Math.max(1, (D.half * 2 + 20) / 120), Math.max(1, (D.half * 2 + 20) / 120), 1);
@@ -229,7 +230,7 @@ function relocate(e) {                                                          
 let stuckT = 0;
 function stuckTick(dt) {
   stuckT -= dt; if (stuckT > 0) return; stuckT = 1; const C = navComp(), px = P.pos.x, pz = P.pos.z;
-  for (let i = 0; i < M.ents.length; i++) { const e = M.ents[i]; if (e.dead || e.isPlayer || e.dwn || e.clsWait) continue;
+  for (let i = 0; i < M.ents.length; i++) { const e = M.ents[i]; if (e.dead || e.isPlayer || e.dwn || e.clsWait || (e.p.gy || 0) > .2 || (ALT.n && ALT.at(e.p.x, e.p.z, e.p.gy || 0))) continue;
     const far = (e.p.x - px) * (e.p.x - px) + (e.p.z - pz) * (e.p.z - pz) > 900;                                    // sólo se recoloca fuera de la vista (> 30 m del jugador)
     const c = cellOf(e.p.x, e.p.z); if (c >= 0 && C.comp[c] >= 0 && C.comp[c] !== C.main) { if (far) relocate(e); continue; }   // dentro de una bolsa aislada
     let k = e._sk; if (!k) k = e._sk = { x: e.p.x, z: e.p.z, t: M.t, n: 0 };
@@ -370,16 +371,25 @@ MX.pathPump = ms => {
 MX.refill = () => refillAll(); MX.syncKit = e => syncKit(e); MX.findPath = findPath; MX.navAt = navAt; MX.lineFree = lineFree; MX.HOT = HOT; MX.coverPoint = (e, tx, tz) => coverPoint(e, tx, tz); MX.segClear = (...a) => segClear(...a);   // para escuadras.js
 
 /* ---- visibilidad: línea libre entre dos puntos (ignorando, si se pide, los objetos bajos: se ve por encima de ellos) y humo ---- */
+/* alturas (alturas.js): SEGH = [altura de los ojos, altura del blanco] para la próxima comprobación; las cajas que la línea pasa por encima o por debajo no tapan */
+let SEGH = null;
+const segH = (a, o) => { SEGH = ALT.n ? [(a.p.gy || 0) + 1.5, ALT.head(o), ALT.at(a.p.x, a.p.z, a.p.gy || 0)] : null; };   // [ojos, cabeza del otro, estructura desde la que se mira]
 function segClear(ax, az, bx, bz, ign1, ign2, lowIgnore) {
-  const dx = bx - ax, dz = bz - az, L = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (L < 1e-4) return true; const ux = dx / L, uz = dz / L;
+  const dx = bx - ax, dz = bz - az, L = Math.sqrt((dx) * (dx) + (dz) * (dz)), H = SEGH; SEGH = null; if (L < 1e-4) return true; const ux = dx / L, uz = dz / L;
+  const hi = H && (H[0] > 2.2 || H[1] > 2.2);
   for (let i_b = 0, A_b = boxesIn(ax, az, bx, bz); i_b < A_b.length; i_b++) { const b = A_b[i_b];
     if (b.prop && ((b.prop === ign1 && coverPass(b.prop, ax, az, ux, uz, true)) || b.prop === ign2)) continue;   // su propia cobertura (tras un parapeto, se levantará para disparar)
     if (lowIgnore && b.prop && (b.prop.h <= .95 || isParapet(b.prop))) continue;   // se ve por encima de lo bajo y de los parapetos (a quien está agachado tras uno lo oculta hiddenBehind)
-    const r = rayBox2(ax, az, ux, uz, b); if (r && r[0] < L) return false;
+    if (H && H[2] && b.alt === H[2] && b.para) continue;                              // desde lo alto se mira por encima de su propio parapeto
+    const r = rayBox2(ax, az, ux, uz, b); if (r && r[0] < L) {
+      if (hi || b.top !== undefined || b.y0 !== undefined) { const y0 = H ? H[0] : 1.5, y1 = H ? H[1] : 1.3, ya = y0 + (y1 - y0) * Math.max(0, r[0]) / L, yb = y0 + (y1 - y0) * Math.min(L, r[1]) / L;
+        if (Math.min(ya, yb) > ALT.top(b) || Math.max(ya, yb) < ALT.y0(b)) continue; }
+      return false; }
   }
   return true;
 }
 MX.reachSupply = (e, s) => segClear(e.p.x, e.p.z, s.x, s.z, null, s, false);
+MX.seesH = (a, o) => { segH(a, o); return segClear(a.p.x, a.p.z, o.p.x, o.p.z, null, null, true); };   // ¿a ve a o? (con alturas)
 function smokeBlock(ax, az, bx, bz) {
   for (const c of clouds) {
     if (c.t < .8 || c.t > 12.2) continue;
@@ -467,6 +477,7 @@ function setWeapon(e, i) {
 const _pel = new V3(), _top = new V3(), _sh = new V3(), _yA = new V3(), _fa = new V3(), _sa = new V3(), _fb = new V3(), _sb = new V3(), _pol = new V3(), _tg = new V3(), _gd = new V3(), _r1 = new V3(), _r2 = new V3(), _r3 = new V3();
 const _hip = [new V3(), new V3()], _shd = [new V3(), new V3()], _ft = [new V3(), new V3()];
 function poseBot(e, dt) {
+  if (!e.dead) e.root.position.y = e.p.gy || 0;                                         // en una torre o rampa, la figura sube con el suelo
   const R = e.R, a = e.yaw, b = e.body, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z)), c = e.crouch, sn = clamp(sp / 8, 0, 1);
   _fa.set(Math.sin(a), 0, Math.cos(a)); _sa.set(Math.cos(a), 0, -Math.sin(a)); _fb.set(Math.sin(b), 0, Math.cos(b)); _sb.set(Math.cos(b), 0, -Math.sin(b));
   e.run = damp(e.run, sp > 4.4 && !e.firing && e.st !== 'fight' && c < .3 ? clamp((sp - 4.4) / 2.6, 0, 1) : 0, 8, dt);   // carrera: 0 al paso, 1 a toda velocidad (sin disparar ni combatir)
@@ -514,7 +525,7 @@ MX.poseBot = poseBot;
 MX.entRectN = (x0, z0, x1, z1, out) => gridRectN(GRID.E, M.ents, x0, z0, x1, z1, out); MX.gridArr = () => GRID.arr;   // combatientes junto a un tramo (balas): cuenta + MX.gridArr()
 MX.shootBot = e => shoot(e); MX.setWeapon = (e, i) => setWeapon(e, i); MX.WI = WI; MX.tryEquip = tryEquip; MX.P = P;
 function bake(e, dx, dz) {                                                           // al morir, el cuerpo cae como un bloque alrededor de los pies
-  const r = e.root, px = e.p.x, pz = e.p.z; r.position.set(px, 0, pz);
+  const r = e.root, px = e.p.x, pz = e.p.z; r.position.set(px, e.p.gy || 0, pz);
   for (const ch of r.children) { ch.position.x -= px; ch.position.z -= pz; }
   const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; e.fallAx.set(dz / l, 0, -dx / l); e.deadT = 0;
 }
@@ -616,7 +627,7 @@ function aimedAtCheck(e) {                                                      
   const pl = M.ents[0]; if (!pl || pl.dead || pl.dwn || pl.team === e.team) { e.aimT = 0; return; }
   const dx = e.p.x - P.pos.x, dz = e.p.z - P.pos.z, d = Math.sqrt(dx * dx + dz * dz); if (d < 2 || !inSight(e, -dx, -dz) || smokeBlock(e.p.x, e.p.z, P.pos.x, P.pos.z) || hiddenBehind(pl, e.p.x, e.p.z)) { e.aimT = 0; return; }   // solo si el bot PUEDE VERTE: mismo campo de visión que tú (no más)
   const err = Math.abs(angDiff(P.aim, Math.atan2(dx, dz)));
-  if (err < Math.max(.06, Math.atan(.9 / d)) && (P.ads > .4 || W.reload < 0) && segClear(P.pos.x, P.pos.z, e.p.x, e.p.z, null, null, true)) {
+  if (err < Math.max(.06, Math.atan(.9 / d)) && (P.ads > .4 || W.reload < 0) && (segH(pl, e), segClear(P.pos.x, P.pos.z, e.p.x, e.p.z, null, null, true))) {
     e.aimT = (e.aimT || 0) + .13; if (e.aimT > .35 && M.t - (e.aimedAt || -9) > 4) { e.aimedAt = M.t; noteThreat(e, P.pos.x, P.pos.z, 'aimed', 5); e.crouchUntil = M.t + 1.6; e.strafeDir = rnd() < .5 ? 1 : -1; if (!e.cover && e.st !== 'cover') { const cp = coverPoint(e, P.pos.x, P.pos.z); if (cp && Math.sqrt((cp.x - e.p.x) * (cp.x - e.p.x) + (cp.z - e.p.z) * (cp.z - e.p.z)) < 8) { e.st = 'cover'; e.coverStart = M.t - 3; e.coverPt = cp; setGoal(e, cp.x, cp.z); } } }
   } else e.aimT = Math.max(0, (e.aimT || 0) - .2);
 }
@@ -632,7 +643,7 @@ function perceive(e) {
   for (let i_o = 0, nEL = gridRectN(GRID.E, M.ents, e.p.x - SIGHT.hw - 1, e.p.z - SIGHT.hd - 1, e.p.x + SIGHT.hw + 1, e.p.z + SIGHT.hd + 1, _gE), EL = GRID.arr; i_o < nEL; i_o++) { const o = EL[i_o];
     if (o.dead || o.team === e.team || o.inv > 0) continue;
     const dx = o.p.x - e.p.x, dz = o.p.z - e.p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (!inSight(e, dx, dz)) continue;
-    if (!segClear(e.p.x, e.p.z, o.p.x, o.p.z, null, null, true) || smokeBlock(e.p.x, e.p.z, o.p.x, o.p.z) || hiddenBehind(o, e.p.x, e.p.z)) continue;
+    segH(e, o); if (!segClear(e.p.x, e.p.z, o.p.x, o.p.z, null, null, true) || smokeBlock(e.p.x, e.p.z, o.p.x, o.p.z) || hiddenBehind(o, e.p.x, e.p.z)) continue;
     if (d < 30 && !o.dwn) e.foesNear++;
     const sc = d + (o.dwn ? 14 : 0) - (o === e.lastAtt && M.t - e.lastAttT < 3 ? 6 : 0); if (sc < bs) { bs = sc; best = o; }                // un enemigo abatido sigue siendo objetivo (se remata), pero después de los que están en pie
   }
@@ -678,6 +689,7 @@ function retreatPoint(e, tx, tz) {
 const RUTA2 = !/[?&]noruta2\b/.test(location.search), BOTLOD = !/[?&]nolodbot\b/.test(location.search);
 const goalTol = (e, x, z) => { const dx = x - e.p.x, dz = z - e.p.z; return dx * dx + dz * dz > 1600 ? 12 : 2.5; };      // tolerancia del destino: lejos (> 40 m) vale una ruta que acabe a menos de 12 m (la aproximación final es directa)
 function setGoal(e, x, z) {
+  if (ALT.n) { const S = ALT.inPlat(x, z); if (S) { e.upG = { x, z, S }; x = S.bx; z = S.bz; } else e.upG = null; }   // destino en lo alto: la ruta lleva al pie de la rampa
   if (RUTA2 && !e.stuckN) {
     const rx = e.pj ? e.pjx : e.path ? e.pgx : undefined, rz = e.pj ? e.pjz : e.pgz, tol = goalTol(e, x, z);
     if (rx !== undefined && (x - rx) * (x - rx) + (z - rz) * (z - rz) < tol * tol) { e.goal = { x, z }; return; }                // la ruta pedida o en curso sirve para el destino nuevo
@@ -694,7 +706,8 @@ function squadGoal(e, L) {                                                      
 }
 function sqApply(e, g) {                                                             // aplica el objetivo que da la escuadra (escuadras.js): punto, ritmo, si se queda y hacia dónde mira
   e.sqSpeed = g.speed; e.sqCatch = !!g.catchUp; e.sqHold = !!g.hold; e.sqFace = g.face; e.sqCrouch = !!g.crouch;
-  if (!e.goal || Math.sqrt((e.goal.x - g.x) * (e.goal.x - g.x) + (e.goal.z - g.z) * (e.goal.z - g.z)) > 2.5) { setGoal(e, g.x + rr(-.4, .4), g.z + rr(-.4, .4)); e.holdT = 0; }
+  const cg = e.goal && e.upG ? e.upG : e.goal;                                       // destino en lo alto: se compara con él, no con el pie de la rampa
+  if (!cg || Math.sqrt((cg.x - g.x) * (cg.x - g.x) + (cg.z - g.z) * (cg.z - g.z)) > 2.5) { setGoal(e, g.x + rr(-.4, .4), g.z + rr(-.4, .4)); e.holdT = 0; }
 }
 function squadSync(e) {                                                              // llamado desde think: mantiene al seguidor con su escuadra
   if (MX.SQ && e.sqd) { if (e.st === 'push') { const g = MX.SQ.goalFor(e); if (g) sqApply(e, g); } return; }
@@ -719,8 +732,20 @@ function pickGoal(e) {
   let r = rnd() * tot, pick = cand.length ? cand[0][0] : [0, 0]; for (const c of cand) { r -= c[1]; if (r <= 0) { pick = c[0]; break; } }
   e.lastGoal = pick; setGoal(e, pick[0] + rr(-2, 2), pick[1] + rr(-2, 2));
 }
+/* alturas: subir y bajar por la rampa (la malla de navegación es plana: lleva al pie; la rampa y la plataforma se recorren en línea recta) */
+function stairSteer(e) {
+  const gy = e.p.gy || 0, cur = ALT.at(e.p.x, e.p.z, gy), G = e.upG ? e.upG.S : null; let tx, tz;
+  if (cur) { const onR = ALT.onRamp(cur, e.p.x, e.p.z);
+    if (cur === G) { if (onR) { tx = cur.tx; tz = cur.tz; } else { tx = e.upG.x; tz = e.upG.z; if (Math.hypot(tx - e.p.x, tz - e.p.z) < .6) return 'arrived'; } }
+    else if (onR) { tx = cur.bx; tz = cur.bz; }
+    else if (Math.hypot(cur.tx - e.p.x, cur.tz - e.p.z) > .7) { tx = cur.tx; tz = cur.tz; } else { tx = cur.bx; tz = cur.bz; }
+  } else if (G && Math.hypot(G.bx - e.p.x, G.bz - e.p.z) < 1.4) { tx = G.tx; tz = G.tz; }
+  else return null;
+  const dx = tx - e.p.x, dz = tz - e.p.z, d = Math.hypot(dx, dz) || 1; e.sdx = dx / d; e.sdz = dz / d; e.holdT = 0; return 'ok';   // subiendo o bajando: no se queda a medias
+}
 function steerPath(e) {
   if (!e.goal) return 'none';
+  if (ALT.n) { const r = stairSteer(e); if (r) return r; }
   if (RUTA2) {                                                                       // destino cercano (< 26 m) con la línea libre en la malla de navegación: se va derecho, sin ruta
     const gx0 = e.goal.x - e.p.x, gz0 = e.goal.z - e.p.z, d0 = Math.sqrt(gx0 * gx0 + gz0 * gz0);
     if (d0 < 26 && !e.stuckN && lineFree(e.p, e.goal)) { e.path = null; e.needPath = false; if (d0 < .6) return 'arrived'; e.sdx = gx0 / d0; e.sdz = gz0 / d0; return 'ok'; }
@@ -773,7 +798,7 @@ function think(e) {
      e.leadK = rr(.6, 1.05);
     /* reacción humana (campaña): tarda más si le pilla de lado o de espaldas y si está lejos; el que embosca gana, pero el emboscado tiene un instante para cubrirse */
     if (MX.campaign) { const off = Math.abs(angDiff(e.yaw, Math.atan2(seen.p.x - e.p.x, seen.p.z - e.p.z))), dd = Math.sqrt((seen.p.x - e.p.x) * (seen.p.x - e.p.x) + (seen.p.z - e.p.z) * (seen.p.z - e.p.z)); e.reactNeed = (e.prof ? e.prof.reactAdd : 0) + df.react + rr(.08, .28) + (off > 1 ? .3 : off > .5 ? .12 : 0) + Math.min(.2, dd / 120); /* un infectado (o cualquiera) encima: reflejo, no cálculo */ if (seen.team === -1) e.reactNeed = Math.min(e.reactNeed, dd < 8 ? .1 : .25); else if (dd < 5) e.reactNeed = Math.min(e.reactNeed, .18); } else e.reactNeed = df.react; } e.vis = true; e.seenT = M.t; e.ls.x = seen.p.x; e.ls.z = seen.p.z; } else e.vis = false;
-  if (e.vis) { const sx = e.p.x + Math.sin(e.yaw) * .6, sz = e.p.z + Math.cos(e.yaw) * .6; e.dT = Math.sqrt((e.tgt.p.x - e.p.x) * (e.tgt.p.x - e.p.x) + (e.tgt.p.z - e.p.z) * (e.tgt.p.z - e.p.z)); e.canShoot = segClear(sx, sz, e.tgt.p.x, e.tgt.p.z, e.cover, null, false) && !smokeBlock(sx, sz, e.tgt.p.x, e.tgt.p.z); } else e.canShoot = false;
+  if (e.vis) { const sx = e.p.x + Math.sin(e.yaw) * .6, sz = e.p.z + Math.cos(e.yaw) * .6; e.dT = Math.sqrt((e.tgt.p.x - e.p.x) * (e.tgt.p.x - e.p.x) + (e.tgt.p.z - e.p.z) * (e.tgt.p.z - e.p.z)); segH(e, e.tgt); e.canShoot = segClear(sx, sz, e.tgt.p.x, e.tgt.p.z, e.cover, null, false) && !smokeBlock(sx, sz, e.tgt.p.x, e.tgt.p.z); } else e.canShoot = false;
   const tac = MX.campaign && MX.SQ && e.sqd;                                         // campaña: táctica de escuadra (no se persigue ni se va a buscar al que dispara)
   if (tac && !e.vis && e.hitSrc && M.t - e.lastAttT < .6) { MX.SQ.contact(e, { p: e.hitSrc, team: -1 }); noteThreat(e, e.hitSrc.x, e.hitSrc.z, 'hit', 6); }
   if (tac && e.vis && e.st !== 'cover' && !e.cover && e.ammo <= Math.max(1, e.w.max * .25) && e.reloadT < 0) { const cp = coverPoint(e, e.tgt.p.x, e.tgt.p.z); if (cp && Math.sqrt((cp.x - e.p.x) * (cp.x - e.p.x) + (cp.z - e.p.z) * (cp.z - e.p.z)) < 10) { e.st = 'cover'; e.coverStart = M.t - 6; e.coverPt = cp; setGoal(e, cp.x, cp.z); } }   // poca munición a la vista del enemigo: recarga a cubierto
@@ -825,7 +850,7 @@ function botLaunch(e, mx, mz, dx, dz) {                                         
   const Dh = Math.max(1, 15 - .8), t = Dh / 24; g.v.set(dx * 24, (.09 - g.p.y + 9 * t * t) / t, dz * 24); g.m.visible = true; g.m.material.color.setHex(0x3b4a2c);
 }
 function shoot(e) {
-  const w = e.w, dx = Math.sin(e.yaw), dz = Math.cos(e.yaw), y = e.crouch > .5 ? .86 : 1.12, mx = e.p.x + dx * .62, mz = e.p.z + dz * .62, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z));
+  const w = e.w, dx = Math.sin(e.yaw), dz = Math.cos(e.yaw), y = (e.crouch > .5 ? .86 : 1.12) + (e.p.gy || 0), mx = e.p.x + dx * .62, mz = e.p.z + dz * .62, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z));
   if (w.launch) botLaunch(e, mx, mz, dx, dz);
   else for (let n = 0; n < w.pellets; n++) { const yw = e.yaw + (rnd() - .5) * (w.spr * .8 * (w.kind === 'shot' ? .85 : 1) + (e.spread * .06 + Math.min(sp, 8) * .006) * (1 - e.crouch * .35)); spawnBullet(mx, y, mz, Math.sin(yw), Math.cos(yw), w, e); }
   if (MX.campaign) heardShot(e);
@@ -896,10 +921,10 @@ function moveBot(e, dt) {
   else if (e.st === 'push') {
     const sqd = MX.campaign && MX.SQ && e.sqd;
     if (!e.goal && !e.holdT) pickGoal(e);
-    if (sqd && e.sqHold && e.goal && !(e.holdT > 0) && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) < 1) { e.holdT = 1e9; e.path = null; }   // ya en su puesto (a < 1 m): se queda, aunque el punto exacto esté pegado al muro
+    if (sqd && e.sqHold && e.goal && !e.upG && !(e.holdT > 0) && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) < 1) { e.holdT = 1e9; e.path = null; }   // ya en su puesto (a < 1 m): se queda, aunque el punto exacto esté pegado al muro
     const r = steerPath(e);
     if (r === 'arrived') { if (sqd && e.sqHold) { e.holdT = 1e9; e.path = null; } else { e.holdT = rr(.6, 2.2); e.goal = null; e.path = null; } }   // en su puesto: se queda (la escuadra le cambia el objetivo cuando toca)
-    if (e.holdT > 0) { e.holdT -= dt; spd = 0; if (e.holdT <= 0) e.holdT = 0; if (sqd && e.sqHold) { if (e.sqCrouch || e.supp > .3) crT = 1; if (!e.vis && e.sqFace !== undefined) { const f = holdLife(e, dt); if (f.crT !== null) crT = f.crT; if (f.spd) { dx = f.dx; dz = f.dz; spd = f.spd; } const gb = gazeBearing(e); e.yaw += clamp(angDiff(e.yaw, gb !== null ? gb + Math.sin(M.t * .9 + e.phase * 9) * .3 : e.sqFace + (e.lookOff || 0)), -(gb !== null ? 3.4 : 2.2) * dt, (gb !== null ? 3.4 : 2.2) * dt); } } }
+    if (e.holdT > 0) { e.holdT -= dt; spd = 0; if (e.holdT <= 0) e.holdT = 0; if (sqd && e.sqHold) { if (e.sqCrouch || e.supp > .3) crT = 1; if (!e.vis && e.sqFace !== undefined) { const f = holdLife(e, dt); if (f.crT !== null) crT = f.crT; if (f.spd && !(e.p.gy > .3)) { dx = f.dx; dz = f.dz; spd = f.spd; } const gb = gazeBearing(e); e.yaw += clamp(angDiff(e.yaw, gb !== null ? gb + Math.sin(M.t * .9 + e.phase * 9) * .3 : e.sqFace + (e.lookOff || 0)), -(gb !== null ? 3.4 : 2.2) * dt, (gb !== null ? 3.4 : 2.2) * dt); } } }
     else if (r === 'ok') { dx = e.sdx; dz = e.sdz; spd = sqd ? (e.sqSpeed || 5) : 6.4;
       if (spd > 3.5 && !e.vis && !(e.supp > .15) && M.t - e.lastHurt > 4 && M.t - e.lastAttT > 4 && e.goal && Math.sqrt((e.goal.x - e.p.x) * (e.goal.x - e.p.x) + (e.goal.z - e.p.z) * (e.goal.z - e.p.z)) > 20) spd = Math.min(8.2, spd * 1.4);   // tramo largo y sin peligro: carrera a la velocidad del jugador (8,2 m/s)
     }
@@ -951,10 +976,11 @@ function moveBot(e, dt) {
   e.p.x += e.v.x * dt; e.p.z += e.v.z * dt; collide(e.p, .38, 2.6);
   const SEP = MX.campaign ? 1.7 : .85;                                               // espacio personal: en campaña nadie se pega a un compañero (no ir en piña)
   for (let i_o = 0, nSL = gridRectN(GRID.E, M.ents, e.p.x - 1.9, e.p.z - 1.9, e.p.x + 1.9, e.p.z + 1.9, _gS), SL = GRID.arr; i_o < nSL; i_o++) { const o = SL[i_o];                                                          // separación blanda entre personajes
-    if (o === e || o.dead) continue; const ox = e.p.x - o.p.x, oz = e.p.z - o.p.z, od = Math.sqrt((ox) * (ox) + (oz) * (oz));
+    if (o === e || o.dead || Math.abs((o.p.gy || 0) - (e.p.gy || 0)) > 1.2) continue; const ox = e.p.x - o.p.x, oz = e.p.z - o.p.z, od = Math.sqrt((ox) * (ox) + (oz) * (oz));
     if (od < .85 && od > 1e-3) { const k = (.85 - od) * .5; e.p.x += ox / od * k; e.p.z += oz / od * k; }
     else if (od < SEP && od > 1e-3 && o.team === e.team && !e.rt) { const k = (SEP - od) * 1.2 * dt; if (navAt(e.p.x + ox / od * .5, e.p.z + oz / od * .5)) { e.p.x += ox / od * k; e.p.z += oz / od * k; } }
   }
+  if (ALT.n) e.p.gy = ALT.h(e.p.x, e.p.z, e.p.gy || 0);                               // torres y rampas
   e.stuckT += dt;                                                                    // atasco: si debía moverse y apenas avanza, replantea la ruta
   if (e.stuckT > 1) {
     const moved = Math.sqrt((e.p.x - e.stuckX) * (e.p.x - e.stuckX) + (e.p.z - e.stuckZ) * (e.p.z - e.stuckZ));
@@ -1015,8 +1041,8 @@ function respawnPlayer(e) {
   M.hurt = 0;
 }
 function playerCorpse(dx, dz) {
-  const grp = new THREE.Group(); grp.position.set(P.pos.x, 0, P.pos.z); scene.add(grp);
-  for (let i_m = 0; i_m < playerBodyMeshes.length; i_m++) { const m = playerBodyMeshes[i_m]; const c = m.clone(true); c.position.sub(grp.position); c.castShadow = true; grp.add(c); }
+  const grp = new THREE.Group(); grp.position.set(P.pos.x, P.pos.gy || 0, P.pos.z); scene.add(grp);   // a la altura del suelo (torres)
+  for (let i_m = 0; i_m < playerBodyMeshes.length; i_m++) { const m = playerBodyMeshes[i_m]; const c = m.clone(true); c.position.x -= grp.position.x; c.position.z -= grp.position.z; c.castShadow = true; grp.add(c); }
   const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; grp.userData.ax = new V3(dz / l, 0, -dx / l); grp.userData.t = 0; corpseP = grp;
 }
 /* campaña: la vida se recupera sola SOLO hasta REGEN_CAP (60; 75 junto a un médico) y de forma muy gradual: 7 s sin recibir daño, y luego el ritmo va subiendo de 1,5 a 4,5 puntos por segundo
@@ -1132,7 +1158,9 @@ MX.explosion = (p, R, sc, own, grenade) => {
   for (let i_e = 0; i_e < M.ents.length; i_e++) { const e = M.ents[i_e];
     if (e.dead || e.inv > 0) continue; if (grenade && killer && e !== killer && e.team === killer.team) continue;   /* granadas: los compañeros de equipo no sufren daño ni empujón (el lanzador sí se hiere con la suya) */
     const dx = e.p.x - p.x, dz = e.p.z - p.z, d = Math.sqrt((dx) * (dx) + (dz) * (dz)); if (d >= R) continue;
-    let dmg = 150 * sc * (1 - d / R); if (wallBetween(p.x, p.z, e.p.x, e.p.z)) dmg *= .15; if (dmg < 1) continue;
+    let dmg = 150 * sc * (1 - d / R); if (wallBetween(p.x, p.z, e.p.x, e.p.z)) dmg *= .15;
+    if (ALT.n) { const dy = (e.p.gy || 0) - (p.y || 0); if (dy > 1.6) dmg *= .1; else if (dy < -2.2) dmg *= .35; }   // alturas: el suelo de la plataforma protege de lo que estalla debajo; la explosión arriba alcanza menos abajo
+    if (dmg < 1) continue;
     if (!e.isPlayer) { e.v.x += dx / (d || 1) * 6; e.v.z += dz / (d || 1) * 6; }
     MX.hit(e, dmg, killer, dx / (d || 1), dz / (d || 1), undefined, grenade ? 'GRANADA' : 'EXPLOSIVO');   // causa registrada: antes salían bajas «sin arma» (8 %)
   }
@@ -1346,7 +1374,7 @@ MX.update = dt => {
       e.flash.visible = e.flashT > 0 && !!e.gun; if (e.flash.visible) { const dx = Math.sin(e.yaw), dz = Math.cos(e.yaw); e.flash.position.set(e.p.x + dx * (.7 + e.w.muz * .3), 1.1 - e.crouch * .25, e.p.z + dz * (.7 + e.w.muz * .3)); e.flash.quaternion.setFromUnitVectors(UP, _kv.set(dx, 0, dz)); }
     }
     const near = Math.sqrt((e.p.x - P.pos.x) * (e.p.x - P.pos.x) + (e.p.z - P.pos.z) * (e.p.z - P.pos.z)) < 32, hid = e.team !== 0 && hiddenBySmoke(e.p.x, e.p.z);
-    e.root.visible = near && !hid && (!e.dead || e.root.position.y > -.55); e.ring.visible = e.ring.visible && near && !hid;
+    e.root.visible = near && !hid && (!e.dead || e.root.position.y > (e.p.gy || 0) - .55); e.ring.visible = e.ring.visible && near && !hid;
     if (!e.dead && !e.dwn && e.root.visible) poseBot(e, dt);
     if (BI.on && e.root.visible) biBot(e);
     if (!e.dead && e.root.visible && M.t - (e.bShow || -99) < 4) { drawBar(e.bar, e, dt); e.barOn = true; }          // barra sobre la cabeza: solo tras recibir daño (se coloca al final del fotograma, con la cámara ya movida: MX.placeBars)
