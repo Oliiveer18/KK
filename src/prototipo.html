@@ -91,10 +91,11 @@ body.camp .mxpb{width:170px !important}body.camp #ammo{font-size:34px}body.camp 
   <p>Personaje sin modelos ni animaciones prefabricadas: esqueleto en código con IK, pasos reactivos y recarga por fases.</p>
   <p><b>Toca o haz clic</b> para empezar.</p><p style="opacity:.55;font-size:12px">v0.2.1 · sonidos de la pistola</p><p><button id="go" style="font-size:16px;padding:10px 26px;border-radius:8px;border:0;background:#ff9440;color:#111;font-weight:700">EMPEZAR</button></p><p><button id="goMatch" style="font-size:14px;padding:9px 20px;border-radius:8px;border:0;background:#4aa3ff;color:#06101f;font-weight:700">MAPA 3 · PARTIDA 6 vs 6</button></p><p><button id="goCampaign" style="font:inherit;padding:8px 16px">Campaña · cuatro facciones</button></p>
 </div></div>
+<script src="identidad.js"></script>
 
 <script>
 /* independiente de three.js: cierra el aviso y muestra errores */
-(function(){var hide=function(){document.getElementById('start').style.display='none'};
+(function(){var hide=function(){if(window.KMENU&&(KMENU.on||KMENU.pre))return;document.getElementById('start').style.display='none'};
 ['pointerdown','touchstart','click'].forEach(function(t){document.getElementById('start').addEventListener(t,hide);document.getElementById('go').addEventListener(t,hide)});
 setTimeout(hide,6000);
 window.addEventListener('error',function(ev){var e=document.getElementById('err');if(!e)return;if(!ev.filename&&!ev.lineno&&!ev.error)return;   // 'Script error.' sin origen (lo inyecta el navegador, p. ej. al abrir el menú Compartir de Safari): no viene del juego
@@ -634,9 +635,10 @@ function beginProgressive() {
     finally { LOADING = false; ov.remove(); MX.loadMs = performance.now() - t0; }
   })();
 }
+function autoBegin() { if (window.KMENU && KMENU.on && !started) return; begin(); }   // cualquier tecla, clic o botón del mando: no arranca nada mientras se ve el menú principal (hay que elegir una opción)
 function begin() { if (started) return; started = true; $('start').style.display = 'none'; try { if (matchMedia('(pointer:coarse)').matches && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {} initAudio(); if (MX.want && MX.district && PROGRESIVO()) return beginProgressive(); if (MX.want) MX.start(); else if (!RANGE.built && !/mapa=1/.test(location.search)) rangeToggle(); warmAll(); }   // arranca en el polígono (Share / F2 para salir); el botón «Mapa 3» arranca la partida 6 vs 6
 addEventListener('keydown', e => {
-  if (e.repeat) return; keys[e.code] = true; mode = 'kb'; begin();
+  if (e.repeat) return; keys[e.code] = true; mode = 'kb'; autoBegin();
   if (e.code === 'KeyR') flags.reload = true;
   if (e.code === 'KeyC') flags.crouch = true;
   if (e.code === 'KeyQ') flags.swap = true;
@@ -644,15 +646,15 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('mousemove', e => { if (performance.now() - T.last < 1500) return; mouse.x = e.clientX; mouse.y = e.clientY; mode = 'kb'; });
-addEventListener('mousedown', e => { if (performance.now() - T.last < 1500) return; if (e.button === 2) mouse.rdown = true; else mouse.down = true; mode = 'kb'; begin(); });
+addEventListener('mousedown', e => { if (performance.now() - T.last < 1500) return; if (e.button === 2) mouse.rdown = true; else mouse.down = true; mode = 'kb'; autoBegin(); });
 addEventListener('mouseup', e => { if (e.button === 2) mouse.rdown = false; else mouse.down = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 const fitView = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', fitView); addEventListener('orientationchange', () => { fitView(); setTimeout(fitView, 150); setTimeout(fitView, 500); });   // al girar, algunos móviles tardan en dar el tamaño nuevo
 if (window.visualViewport) visualViewport.addEventListener('resize', fitView);
-['pointerdown', 'touchstart', 'click'].forEach(t => { $('start').addEventListener(t, begin); $('go').addEventListener(t, begin); });
-if (!matchMedia('(pointer:coarse)').matches) setTimeout(begin, 6000);   // en táctil espera a que elijas el modo (si no, a los 6 s arrancaba solo el polígono)   // se cierra solo
+['pointerdown', 'touchstart', 'click'].forEach(t => { $('start').addEventListener(t, autoBegin); $('go').addEventListener(t, begin); });
+if (!matchMedia('(pointer:coarse)').matches) setTimeout(() => { if (!(window.KMENU && KMENU.pre)) autoBegin(); }, 6000);   // en táctil espera a que elijas el modo (si no, a los 6 s arrancaba solo el polígono)   // se cierra solo
 if (/partida|mapa=3/.test(location.search + location.hash)) MX.want = true;
 if (new URLSearchParams(location.search).get('mapa') === '4') MX.want = MX.campaign = true;
 { const mp = new URLSearchParams(location.search).get('mapa'); if (mp === '7') { MX.want = MX.campaign = MX.district = MX.liga = true; MX.dataId = 'M3'; }   // liga: dominio 5 vs 5
@@ -679,7 +681,7 @@ function stickUI(id, st) {
 const tl = $('touch');
 tl.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return;
-  mode = 'touch'; T.last = performance.now(); begin();
+  mode = 'touch'; T.last = performance.now(); autoBegin();
   const st = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
   if (e.clientX < innerWidth / 2) { if (!T.move) T.move = st; } else if (!T.aim) T.aim = st;
   try { tl.setPointerCapture(e.pointerId); } catch (_) { }
@@ -695,16 +697,16 @@ const tUp = e => { if (e.pointerType === 'mouse') return; T.last = performance.n
 tl.addEventListener('pointerup', tUp); tl.addEventListener('pointercancel', tUp);
 tl.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bDash').addEventListener(ev, () => { T.dh = false; });
-$('bDash').addEventListener('pointerdown', e => { T.dh = true; mode = 'touch'; T.last = performance.now(); begin(); flags.dash = true; e.preventDefault(); e.stopPropagation(); });
-$('bRel').addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); begin(); flags.reload = true; T.relHeld = true; e.preventDefault(); e.stopPropagation(); });   // mantener RECARG. = reanimar a un aliado o, abatido, reaparecer (como □ en el mando)
+$('bDash').addEventListener('pointerdown', e => { T.dh = true; mode = 'touch'; T.last = performance.now(); autoBegin(); flags.dash = true; e.preventDefault(); e.stopPropagation(); });
+$('bRel').addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); autoBegin(); flags.reload = true; T.relHeld = true; e.preventDefault(); e.stopPropagation(); });   // mantener RECARG. = reanimar a un aliado o, abatido, reaparecer (como □ en el mando)
 for (const ev_ of ['pointerup', 'pointercancel', 'pointerleave']) $('bRel').addEventListener(ev_, () => { T.relHeld = false; });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bCrouch').addEventListener(ev, () => { T.crh = false; });
-$('bCrouch').addEventListener('pointerdown', e => { T.crh = true; mode = 'touch'; T.last = performance.now(); begin(); flags.crouch = true; e.preventDefault(); e.stopPropagation(); });
-$('bSwap').addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); begin(); flags.swap = true; T.swh = true; e.preventDefault(); e.stopPropagation(); });
+$('bCrouch').addEventListener('pointerdown', e => { T.crh = true; mode = 'touch'; T.last = performance.now(); autoBegin(); flags.crouch = true; e.preventDefault(); e.stopPropagation(); });
+$('bSwap').addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); autoBegin(); flags.swap = true; T.swh = true; e.preventDefault(); e.stopPropagation(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bSwap').addEventListener(ev, () => { T.swh = false; });
 for (const [id, key] of [['bGren', 'gren'], ['bSmk', 'smk']]) {
   const bg = $(id);
-  bg.addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); begin(); T[key] = true; try { bg.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); e.stopPropagation(); });
+  bg.addEventListener('pointerdown', e => { mode = 'touch'; T.last = performance.now(); autoBegin(); T[key] = true; try { bg.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); e.stopPropagation(); });
   const bgUp = () => { T[key] = false; T.last = performance.now(); };
   bg.addEventListener('pointerup', bgUp); bg.addEventListener('pointercancel', bgUp);
 }
@@ -2176,7 +2178,7 @@ function update(dt) {
     MX.dpadLock = lmLock || RANGE.on;                                       // la cruceta da órdenes a la escuadra (escuadras.js) salvo en el modo lanzamiento y en el polígono
     if (!menuOpen) rangePadIn(k => lmLock && k >= 12 && k <= 15 ? false : edge(k));
     if (edge(9)) openMenu();                                     // Options = configurar mando
-    for (let k = 0; k < g.buttons.length; k++) { if (down(k) && !prevBtn[k]) { mode = 'pad'; begin(); } prevBtn[k] = down(k); }
+    for (let k = 0; k < g.buttons.length; k++) { if (down(k) && !prevBtn[k]) { mode = 'pad'; autoBegin(); } prevBtn[k] = down(k); }
   }
   if (mode === 'touch') {
     if (T.move) {

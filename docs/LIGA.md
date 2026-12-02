@@ -44,3 +44,8 @@ Se entra desde la pantalla de inicio (**LIGA 5 vs 5 · MODO OFICIAL**) o con `?l
 - **Guardado:** todo en este dispositivo (`localStorage`, clave `kk_liga_v1`).
 
 Con el mando: cruceta para moverse entre botones, ✕ para pulsar y ○ para volver a la plantilla. Tests: `tests/liga.py`, `tests/liga_pro.py`.
+
+## Identidad visual
+- Portada: menú «Dominio · Liga oficial» (`src/identidad.js`), con la liga como opción principal y tu club guardado a la vista. Los enlaces directos (`?mapa=…`, `?liga=1`) no pasan por el menú.
+- Pantalla del club: escudo, división (Bronce, Plata, Oro, Élite con su color), temporada, dinero, tu nivel y el próximo rival con JUGAR; pestañas Plantilla, Plan, Clasificación, Calendario, Mercado e Historial.
+- Antes de cada jornada, previa con los dos escudos y tu alineación; al final, resultado con el mismo estilo.

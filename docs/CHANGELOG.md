@@ -1,5 +1,11 @@
 # Changelog
 
+## Identidad visual: menú y pantallas antes de jugar (02-12)
+- Sistema de diseño propio (`src/identidad.js`): fondo azul noche con retícula, naranja de marca, azul/rojo de equipo, oro para lo destacado; letra gruesa en mayúsculas, cifras tabulares y botones inclinados. Logotipo «Dominio»: hexágono con los puntos A · B · C.
+- Menú principal nuevo (Liga 5 vs 5, Partida rápida, Campaña, Enfrentamiento 6 vs 6, Polígono de tiro) con tu club guardado; ya no arranca nada al tocar el fondo, pulsar una tecla o esperar 6 s. Cruceta + ✕ en todos los menús.
+- Pantalla de la liga rediseñada: escudos de club generados (color, motivo según estilo, iniciales), insignia de división, barra de tu nivel, próximo rival con JUGAR, fichas de jugador por clase con barras de atributos, plan con opciones a la vista, clasificación con zonas de ascenso/descenso, calendario y mercado en tarjetas.
+- Previa del partido (escudos, VS, alineación con su plan) y pantalla final con el mismo estilo. Test `tests/identidad.py`.
+
 ## Liga: mapa más grande, IA profesional y niveles (02-12)
 - Mapa de dominio a 150 × 90 m con rutas de flanqueo, miradores de tirador y más edificios con interior; sin puestos de curación ni objetos que recoger en la liga.
 - IA del 5 contra 5 por clase (tirador a su mirador, flanqueador por la ruta lateral, apoyo fija, médico a los heridos) y en equipo (reunión antes de atacar, repliegue en inferioridad, cobrarse la baja, asomarse y cubrirse, granadas y humo).
