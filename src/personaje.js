@@ -18,26 +18,27 @@ const PERSONAJE = (function () {
   }
   function mat(col, rough, metal, noise, grid) {
     rough = rough == null ? .8 : rough; metal = metal || 0; noise = noise == null ? .08 : noise; grid = grid !== false;
-    const k = [col, rough, metal, noise, grid].join(); return matCache[k] || (matCache[k] = new T.MeshStandardMaterial({ map: tex(col, noise * .6, 900, grid), roughness: rough, metalness: metal }));
+    const k = [col, rough, metal, noise, grid].join(); return matCache[k] || (matCache[k] = Object.assign(new T.MeshStandardMaterial({ map: tex(col, noise * .6, 900, grid), roughness: rough, metalness: metal }), { userData: { col: col, metal: metal, rough: rough } }));
   }
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   /* caja redondeada (BoxGeometry subdividida con los vértices proyectados a una caja interior + radio) */
-  function rbox(w, h, d, r) {
-    const g = new T.BoxGeometry(w, h, d, 5, 5, 5), p = g.attributes.position, nrm = g.attributes.normal, hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, q = v3(0, 0, 0);
+  function rbox(w, h, d, r, sg) {
+    if (sg < 2) return new T.BoxGeometry(w, h, d);
+    const g = new T.BoxGeometry(w, h, d, sg, sg, sg), p = g.attributes.position, nrm = g.attributes.normal, hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r, q = v3(0, 0, 0);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ix = Math.max(-hx, Math.min(hx, x)), iy = Math.max(-hy, Math.min(hy, y)), iz = Math.max(-hz, Math.min(hz, z));
       q.set(x - ix, y - iy, z - iz); if (q.lengthSq() < 1e-12) continue; q.normalize(); p.setXYZ(i, ix + q.x * r, iy + q.y * r, iz + q.z * r); nrm.setXYZ(i, q.x, q.y, q.z);
     } return g;
   }
-  function crear(opt) {
-    opt = opt || {}; const LOD = opt.lod || 0, C = opt.color || {};
-    const sg = (hi, lo) => LOD ? lo : hi;
+  /* ---- construcción de la geometría (se cachea por nivel de detalle y paleta; la comparten todos los personajes) ---- */
+  function construir(LOD, C) {
+    const sg = (hi, lo) => LOD === 0 ? hi : LOD === 1 ? lo : Math.max(5, Math.ceil(lo * .55)), RS = LOD === 0 ? 5 : LOD === 1 ? 3 : 1;
     const o = mat(C.uni || '#41414a', .9), a = mat(C.pantalon || '#5a5650', .92), l = mat(C.chaleco || '#3a3933', .85), c = mat('#4a4434', .85), h = mat('#585640', .6, .1, .1, false),
       u = mat('#4c4b4d', .75), d = mat('#35353a', .9), p = mat(C.gorra || '#3c3a37', .9), g = mat('#8a704a', .85), q = mat('#d99a6c', .55, 0, .025, false), m = mat('#3b332d', .55, 0, .12, false),
       f = mat('#26221f', .8, 0, .1, false), S = mat('#47444a', .5, .15, .12, false), A = mat('#242428', .42, .65, .06, false), v = mat('#151414', .6, 0, .04, false);
     const I = new T.Group(); let bindN = 'chest';
     const k = (geo, mt, pos, rot, sc, par) => { const me = new T.Mesh(geo, mt); me.position.set.apply(me.position, pos || [0, 0, 0]); me.rotation.set.apply(me.rotation, rot || [0, 0, 0]); me.scale.set.apply(me.scale, sc || [1, 1, 1]); me.userData.bind = bindN; (par || I).add(me); return me; };
-    const V = (w, hh, dd, mt, pos, rot, r, par) => k(rbox(w, hh, dd, Math.min(r == null ? .025 : r, w / 2.1, hh / 2.1, dd / 2.1)), mt, pos, rot, null, par);
+    const V = (w, hh, dd, mt, pos, rot, r, par) => k(rbox(w, hh, dd, Math.min(r == null ? .025 : r, w / 2.1, hh / 2.1, dd / 2.1), RS), mt, pos, rot, null, par);
     const E = (r, mt, pos, sc, rot, par) => k(new T.SphereGeometry(r, r > .2 ? sg(40, 20) : r > .07 ? sg(24, 12) : r > .03 ? sg(14, 8) : 8, r > .2 ? sg(28, 14) : r > .07 ? sg(18, 9) : r > .03 ? sg(10, 6) : 6), mt, pos, rot, sc, par);
     const L = (rt, rb, hh, mt, pos, rot, sc, par) => k(new T.CylinderGeometry(rt, rb, hh, rt > .08 ? sg(24, 12) : 8), mt, pos, rot, sc, par);
     const W = (pts, r, mt, par) => k(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(x => v3(x[0], x[1], x[2]))), sg(24, 10), r, r > .025 ? sg(8, 6) : 5, false), mt, null, null, null, par);
@@ -56,19 +57,19 @@ const PERSONAJE = (function () {
     }
     const pouch = (x, y, z, w, hh, dd, mt, ry) => {
       mt = mt || l; const gp = new T.Group(); gp.position.set(x, y, z); gp.rotation.y = ry || 0; I.add(gp);
-      V(w, hh, dd, mt, [0, 0, 0], [0, 0, 0], .03, gp); V(w * 1.06, hh * .28, dd * 1.12, mt, [0, hh * .38, .004], [0, 0, 0], .02, gp); V(w * .2, hh * .5, .015, v, [0, hh * .16, dd * .6], [0, 0, 0], .005, gp); E(.014, S, [0, hh * .28, dd * .66], null, null, gp);
+      V(w, hh, dd, mt, [0, 0, 0], [0, 0, 0], .03, gp); V(w * 1.06, hh * .28, dd * 1.12, mt, [0, hh * .38, .004], [0, 0, 0], .02, gp); V(w * .2, hh * .5, .015, v, [0, hh * .16, dd * .6], [0, 0, 0], .005, gp); if (LOD < 2) E(.014, S, [0, hh * .28, dd * .66], null, null, gp);
     };
     /* ---- piernas ---- */
     for (const w of [-1, 1]) {
       bindN = 'leg' + w; TT([[w * .13, 1.28, 0], [w * .2, 1, .01], [w * .265, .7, .02], [w * .28, .5, 0], [w * .29, .34, -.01]], [.19, .175, .145, .17, .11], a, .045);
       bindN = 'shin' + w; const kp = new T.Group(); kp.position.set(w * .275, .67, .135); kp.rotation.y = w * .22; I.add(kp);
       E(.15, S, [0, 0, 0], [1, 1.28, .55], null, kp); E(.105, u, [0, 0, .06], [1, 1.25, .45], null, kp);
-      for (const x of [-1, 1]) for (const y of [-1, 1]) E(.014, v, [x * .085, y * .12, .07], null, null, kp);
+      if (LOD < 2) for (const x of [-1, 1]) for (const y of [-1, 1]) E(.014, v, [x * .085, y * .12, .07], null, null, kp);
       for (const y of [.76, .58]) L(.163, .163, .045, v, [w * (.275 - (y - .67) * .25), y, .015]);
       bindN = 'foot' + w; const ft = new T.Group(); ft.position.set(w * .3, 0, .02); ft.rotation.y = w * .26; I.add(ft);
       L(.12, .135, .27, m, [0, .25, -.02], [0, 0, 0], [1, 1, 1.05], ft); k(new T.TorusGeometry(.12, .025, sg(12, 6), sg(32, 14)), f, [0, .385, -.02], [PI / 2, 0, 0], [1, 1.05, 1], ft);
       V(.27, .15, .43, m, [0, .13, .07], [0, 0, 0], .07, ft); E(.138, m, [0, .11, .2], [1, .68, 1.05], null, ft); V(.31, .075, .5, f, [0, .045, .085], [0, 0, 0], .035, ft); V(.295, .03, .47, u, [0, .092, .085], [0, 0, 0], .012, ft);
-      if (!LOD) for (let i = 0; i < 4; i++) { const y = .2 + i * .05, z = .19 - i * .038; W([[-.07, y, z - .03], [0, y + .025, z + .005], [.07, y + .045, z - .04]], .011, v, ft); W([[.07, y, z - .03], [0, y + .025, z + .008], [-.07, y + .045, z - .04]], .011, v, ft); }
+      if (LOD === 0) for (let i = 0; i < 4; i++) { const y = .2 + i * .05, z = .19 - i * .038; W([[-.07, y, z - .03], [0, y + .025, z + .005], [.07, y + .045, z - .04]], .011, v, ft); W([[.07, y, z - .03], [0, y + .025, z + .008], [-.07, y + .045, z - .04]], .011, v, ft); }
     }
     /* ---- cadera ---- */
     bindN = 'hips'; E(.24, a, [0, 1.18, -.01], [1.12, .8, .82]); L(.275, .27, .11, v, [0, 1.33, 0], [0, 0, 0], [1.04, 1, .78]); V(.11, .085, .035, A, [0, 1.33, .215]);
@@ -116,7 +117,7 @@ const PERSONAJE = (function () {
       bindN = 'fore' + w; const h1 = lerp3(F, J, .13); TT([F, h1], [.12, .118], u, .07); const a1 = lerp3(F, J, .7); TT([h1, a1], [.093, .07], q); TT([a1, lerp3(F, J, .86)], [.088, .088], v);
       bindN = 'upper' + w; pouch(w * .5, 1.84, .05, .13, .15, .05, o, w);
     };
-    const st = [-.1, 1.47, .43], rt = [.39, 1.14, .47]; brazo(-1, [-.54, 1.55, .02], st); brazo(1, [.55, 1.46, .07], rt);
+    brazo(-1, [-.54, 1.55, .02], st); brazo(1, [.55, 1.46, .07], rt);
     /* ---- fusil ---- */
     bindN = 'gun'; const gv = v3(-.36, 1.94, .34), gY = v3(.66, .78, .57), gd = gY.clone().sub(gv), Rt = new T.Group(); Rt.position.copy(gv); Rt.quaternion.setFromUnitVectors(v3(1, 0, 0), gd.normalize()); I.add(Rt);
     const qt = (x, y, w, hh, dd, rz, mt) => V(w, hh, dd == null ? .08 : dd, mt || A, [x, y, 0], [0, 0, rz || 0], .014, Rt);
@@ -133,29 +134,8 @@ const PERSONAJE = (function () {
       TT([[.07, .045, 0], [.105, -.04, .045], [.09, -.1, .065]], [.034, .029, .023], v, 0, gp);
     }
     mano([-.11, 1.45, .48], -.3, -1); mano([.41, 1.1, .535], .75, 1);
-    /* ---- esqueleto ---- */
-    const REST = { hips: [0, 1.25, 0], spine: [0, 1.45, 0], chest: [0, 1.7, 0], neck: [0, 2.12, -.01], head: [0, 2.24, 0], gun: [.1, 1.45, .43] }, PAR = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', gun: 'chest' };
-    const SH = { '-1': [-.54, 1.55, .02], 1: [.55, 1.46, .07] }, HD = { '-1': st, 1: rt };
-    for (const w of [-1, 1]) {
-      REST['thigh' + w] = [w * .14, 1.22, 0]; REST['shin' + w] = [w * .265, .68, .02]; REST['foot' + w] = [w * .29, .25, -.01]; PAR['thigh' + w] = 'hips'; PAR['shin' + w] = 'thigh' + w; PAR['foot' + w] = 'shin' + w;
-      REST['upper' + w] = [w * .29, 1.97, -.02]; REST['fore' + w] = SH[w]; REST['hand' + w] = v3(SH[w][0], SH[w][1], SH[w][2]).lerp(v3(HD[w][0], HD[w][1], HD[w][2]), .82).toArray(); PAR['upper' + w] = 'chest'; PAR['fore' + w] = 'upper' + w; PAR['hand' + w] = 'fore' + w;
-    }
-    { const o0 = v3(-.36, 1.94, .34), dir = v3(.66, .78, .57).sub(o0).normalize(), up = v3(0, 1, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(v3(1, 0, 0), dir)); REST.mag = o0.addScaledVector(dir, .69).addScaledVector(up, -.1).toArray(); PAR.mag = 'gun'; }
-    const names = Object.keys(REST), G = {}, idx = {}; names.forEach((n, i) => { G[n] = new T.Bone(); G[n].name = n; idx[n] = i; });
-    const Z = new T.Group();
-    for (const n of names) { const pn = PAR[n]; G[n].position.set(REST[n][0], REST[n][1], REST[n][2]); if (pn) { G[n].position.sub(v3(REST[pn][0], REST[pn][1], REST[pn][2])); G[pn].add(G[n]); } else Z.add(G[n]); }
-    const R_ = n => v3(REST[n][0], REST[n][1], REST[n][2]);
-    function seg3(pt, A_, B_, C_, hh) { const at = B_.clone().sub(A_).normalize().add(C_.clone().sub(B_).normalize()).normalize(); return sm(-hh, hh, pt.clone().sub(B_).dot(at)); }
-    function pesos(b, pt) {
-      if (b === 'torso') { const K = sm(1.3, 1.52, pt.y), hh = sm(1.54, 1.78, pt.y); return [['hips', 1 - K], ['spine', K * (1 - hh)], ['chest', K * hh]]; }
-      let mm = /^leg(-?1)$/.exec(b);
-      if (mm) { const s = mm[1], hh = seg3(pt, R_('thigh' + s), R_('shin' + s), R_('foot' + s), .11), at = sm(1.08, 1.27, pt.y); return [['hips', at], ['thigh' + s, (1 - at) * (1 - hh)], ['shin' + s, (1 - at) * hh]]; }
-      mm = /^arm(-?1)$/.exec(b);
-      if (mm) { const s = mm[1], hh = seg3(pt, R_('upper' + s), R_('fore' + s), R_('hand' + s), .09), at = 1 - sm(.02, .17, pt.distanceTo(R_('upper' + s))); return [['chest', at], ['upper' + s, (1 - at) * (1 - hh)], ['fore' + s, (1 - at) * hh]]; }
-      return [[b, 1]];
-    }
     I.updateMatrixWorld(true);
-    const porMat = new Map(), todas = [];
+    const porMat = new Map(), todas = [], c2 = new T.Color();
     I.traverse(me => {
       if (!me.isMesh) return; const ge = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone(); ge.applyMatrix4(me.matrixWorld);
       for (const nm of Object.keys(ge.attributes)) if (nm !== 'position' && nm !== 'normal' && nm !== 'uv') ge.deleteAttribute(nm);
@@ -165,18 +145,53 @@ const PERSONAJE = (function () {
         ws.forEach((x, j) => { si[i * 4 + j] = idx[x[0]]; sw[i * 4 + j] = x[1] / tot; });
       }
       ge.setAttribute('skinIndex', new T.Float32BufferAttribute(si, 4)); ge.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4));
-      if (!porMat.has(me.material)) porMat.set(me.material, []); porMat.get(me.material).push(ge); todas.push(ge);
+      let key = me.material;
+      if (LOD === 2) {   /* lejos: color por vértice y sólo dos materiales (metal / no metal) */
+        const ud = me.material.userData || {}; c2.set(ud.col || '#ffffff').convertSRGBToLinear(); const ca = new Float32Array(ps.count * 3); for (let i = 0; i < ps.count; i++) { ca[i * 3] = c2.r; ca[i * 3 + 1] = c2.g; ca[i * 3 + 2] = c2.b; }
+        ge.setAttribute('color', new T.BufferAttribute(ca, 3)); ge.deleteAttribute('uv'); key = lod2Mat(ud.metal > .3);
+      }
+      if (!porMat.has(key)) porMat.set(key, []); porMat.get(key).push(ge); todas.push(ge);
     });
-    function fusion(list) {
-      let n = 0; for (const ge of list) n += ge.attributes.position.count; const out = new T.BufferGeometry();
-      for (const [nm, sz, Cls] of [['position', 3, Float32Array], ['normal', 3, Float32Array], ['uv', 2, Float32Array], ['skinIndex', 4, Float32Array], ['skinWeight', 4, Float32Array]]) {
-        const arr = new Cls(n * sz); let off = 0; for (const ge of list) { arr.set(ge.attributes[nm].array, off); off += ge.attributes[nm].array.length; } out.setAttribute(nm, new T.BufferAttribute(arr, sz));
-      } return out;
-    }
-    Z.updateMatrixWorld(true); const skel = new T.Skeleton(names.map(n => G[n])); let tris = 0;
-    for (const [mt, list] of porMat) { const ge = fusion(list); tris += ge.attributes.position.count / 3; const sk = new T.SkinnedMesh(ge, mt); sk.frustumCulled = false; sk.castShadow = sk.receiveShadow = true; Z.add(sk); sk.bind(skel, new T.Matrix4()); }
-    const geoSombra = fusion(todas);
-    function makeShadow(mt) { const sk = new T.SkinnedMesh(geoSombra, mt); sk.frustumCulled = false; sk.bind(skel, new T.Matrix4()); return sk; }
+    const parts = []; let tris = 0; for (const [mt, list] of porMat) { const ge = fusion(list); tris += ge.attributes.position.count / 3; parts.push({ mt, geo: ge }); }
+    return { parts, todas, tris: Math.round(tris), shadow: null };
+  }
+  const lod2M = {}; function lod2Mat(metal) { const k = metal ? 'm' : 'n'; return lod2M[k] || (lod2M[k] = new T.MeshStandardMaterial({ vertexColors: true, roughness: metal ? .45 : .8, metalness: metal ? .6 : 0 })); }
+  function fusion(list) {
+    let n = 0; for (const ge of list) n += ge.attributes.position.count; const out = new T.BufferGeometry();
+    for (const nm of ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight']) {
+      if (!list[0].attributes[nm]) continue; const sz = list[0].attributes[nm].itemSize, arr = new Float32Array(n * sz); let off = 0; for (const ge of list) { arr.set(ge.attributes[nm].array, off); off += ge.attributes[nm].array.length; } out.setAttribute(nm, new T.BufferAttribute(arr, sz));
+    } return out;
+  }
+  const cacheGeo = {};
+  function geometria(lod, C) { const k = lod + JSON.stringify(C); return cacheGeo[k] || (cacheGeo[k] = construir(lod, C)); }
+  const st = [-.1, 1.47, .43], rt = [.39, 1.14, .47];
+  const REST = { hips: [0, 1.25, 0], spine: [0, 1.45, 0], chest: [0, 1.7, 0], neck: [0, 2.12, -.01], head: [0, 2.24, 0], gun: [.1, 1.45, .43] }, PAR = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', gun: 'chest' };
+  const SH = { '-1': [-.54, 1.55, .02], 1: [.55, 1.46, .07] }, HD = { '-1': st, 1: rt };
+  for (const w of [-1, 1]) {
+    REST['thigh' + w] = [w * .14, 1.22, 0]; REST['shin' + w] = [w * .265, .68, .02]; REST['foot' + w] = [w * .29, .25, -.01]; PAR['thigh' + w] = 'hips'; PAR['shin' + w] = 'thigh' + w; PAR['foot' + w] = 'shin' + w;
+    REST['upper' + w] = [w * .29, 1.97, -.02]; REST['fore' + w] = SH[w]; REST['hand' + w] = v3(SH[w][0], SH[w][1], SH[w][2]).lerp(v3(HD[w][0], HD[w][1], HD[w][2]), .82).toArray(); PAR['upper' + w] = 'chest'; PAR['fore' + w] = 'upper' + w; PAR['hand' + w] = 'fore' + w;
+  }
+  { const o0 = v3(-.36, 1.94, .34), dir = v3(.66, .78, .57).sub(o0).normalize(), up = v3(0, 1, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(v3(1, 0, 0), dir)); REST.mag = o0.addScaledVector(dir, .69).addScaledVector(up, -.1).toArray(); PAR.mag = 'gun'; }
+  const names = Object.keys(REST), idx = {}; names.forEach((n, i) => { idx[n] = i; });
+  const R_ = n => v3(REST[n][0], REST[n][1], REST[n][2]);
+  function seg3(pt, A_, B_, C_, hh) { const at = B_.clone().sub(A_).normalize().add(C_.clone().sub(B_).normalize()).normalize(); return sm(-hh, hh, pt.clone().sub(B_).dot(at)); }
+  function pesos(b, pt) {
+    if (b === 'torso') { const K = sm(1.3, 1.52, pt.y), hh = sm(1.54, 1.78, pt.y); return [['hips', 1 - K], ['spine', K * (1 - hh)], ['chest', K * hh]]; }
+    let mm = /^leg(-?1)$/.exec(b);
+    if (mm) { const s = mm[1], hh = seg3(pt, R_('thigh' + s), R_('shin' + s), R_('foot' + s), .11), at = sm(1.08, 1.27, pt.y); return [['hips', at], ['thigh' + s, (1 - at) * (1 - hh)], ['shin' + s, (1 - at) * hh]]; }
+    mm = /^arm(-?1)$/.exec(b);
+    if (mm) { const s = mm[1], hh = seg3(pt, R_('upper' + s), R_('fore' + s), R_('hand' + s), .09), at = 1 - sm(.02, .17, pt.distanceTo(R_('upper' + s))); return [['chest', at], ['upper' + s, (1 - at) * (1 - hh)], ['fore' + s, (1 - at) * hh]]; }
+    return [[b, 1]];
+  }
+  function crear(opt) {
+    opt = opt || {}; const C = opt.color || {};
+    const G = {}; names.forEach(n => { G[n] = new T.Bone(); G[n].name = n; });
+    const Z = new T.Group();
+    for (const n of names) { const pn = PAR[n]; G[n].position.set(REST[n][0], REST[n][1], REST[n][2]); if (pn) { G[n].position.sub(v3(REST[pn][0], REST[pn][1], REST[pn][2])); G[pn].add(G[n]); } else Z.add(G[n]); }
+    Z.updateMatrixWorld(true); const skel = new T.Skeleton(names.map(n => G[n]));
+    const lods = [0, 1, 2].map(lv => geometria(lv, C).parts.map(pp => { const sk = new T.SkinnedMesh(pp.geo, pp.mt); sk.frustumCulled = false; sk.castShadow = sk.receiveShadow = lv < 2; sk.visible = lv === (opt.lod || 0); Z.add(sk); sk.bind(skel, new T.Matrix4()); return sk; }));
+    let lodAct = opt.lod || 0; function setLod(n) { if (n === lodAct) return; lods[lodAct].forEach(s => s.visible = false); lods[n].forEach(s => s.visible = true); lodAct = n; }
+    function makeShadow(mt, lv) { const c = geometria(lv == null ? 1 : lv, C); c.shadow = c.shadow || fusion(c.todas); const sk = new T.SkinnedMesh(c.shadow, mt); sk.frustumCulled = false; sk.bind(skel, new T.Matrix4()); return sk; }
     /* ---- animación: IK de dos huesos + marcha + apuntado + recarga ---- */
     const bas = (w, F) => { const J = w.clone().normalize(), K = F.clone().addScaledVector(J, -F.dot(J)).normalize(), hh = K.clone().cross(J); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(J, hh, K)); };
     const X = {}, Jw = {};
@@ -237,7 +252,8 @@ const PERSONAJE = (function () {
     function muzzle(pos, dir) { Z.updateWorldMatrix(true, true); pos.copy(muz).applyMatrix4(G.gun.matrixWorld); dir.copy(gdir).transformDirection(G.gun.matrixWorld); }
     function hideLegs(b) { for (const s of [-1, 1]) G['thigh' + s].scale.setScalar(b ? .001 : 1); }
     update(0, 0);
-    return { root: Z, skel, bones: G, update, makeShadow, muzzle, hideLegs, get phase() { return st0.ph; }, tris: Math.round(tris), draws: porMat.size };
+    return { root: Z, skel, bones: G, update, makeShadow, muzzle, hideLegs, setLod, get lod() { return lodAct; }, get phase() { return st0.ph; }, tris: [0, 1, 2].map(lv => geometria(lv, C).tris), draws: [0, 1, 2].map(lv => geometria(lv, C).parts.length) };
   }
-  return { crear };
+  function precalentar(paletas) { for (const C of paletas || [{}]) for (const lv of [0, 1, 2]) geometria(lv, C); }
+  return { crear, precalentar };
 })();
