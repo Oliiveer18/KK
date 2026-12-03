@@ -255,9 +255,17 @@ const PERSONAJE = (function () {
       esc = esc || 1; const xx = gdir.clone(), yy = gup.clone(), zz = xx.clone().cross(yy), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(zz.clone().negate(), yy, xx));
       o.quaternion.copy(q); o.position.copy(gp0).addScaledVector(gdir, .5 + .04 * esc).addScaledVector(gup, -.115 + .12 * esc).sub(R_('gun')); o.scale.setScalar(esc); G.gun.add(o);
     }
+    /* brazos guiados desde fuera: A = mano delantera (+x), B = mano del gatillo, en el espacio del padre de root (se corrigen posición, giro y escala del soldado) */
+    function manos(tA, tB) {
+      const sc = Z.scale.x, cy = Math.cos(Z.rotation.y), sy = Math.sin(Z.rotation.y);
+      const loc = t => { const x = t.x - Z.position.x, y = t.y - Z.position.y, zz = t.z - Z.position.z; return v3((x * cy - zz * sy) / sc, y / sc, (x * sy + zz * cy) / sc); };
+      [[1, tA], [-1, tB]].forEach(([s, t]) => { const rest = R_('fore' + s).sub(R_('upper' + s).add(R_('hand' + s)).multiplyScalar(.5)).normalize(); ik('upper' + s, 'fore' + s, 'hand' + s, loc(t), v3(s * .7, -1, -.3).normalize(), rest); fijar('hand' + s, X.gun); });
+    }
+    /* copia la pose de otro soldado (para el cadáver del jugador) */
+    function copiar(o) { for (const n of names) { G[n].position.copy(o.bones[n].position); G[n].quaternion.copy(o.bones[n].quaternion); G[n].scale.copy(o.bones[n].scale); } Z.position.copy(o.root.position); Z.rotation.copy(o.root.rotation); Z.scale.copy(o.root.scale); setLod(o.lod); Z.updateMatrixWorld(true); }
     function hideLegs(b) { for (const s of [-1, 1]) G['thigh' + s].scale.setScalar(b ? .001 : 1); }
     update(0, 0);
-    return { root: Z, skel, bones: G, update, makeShadow, muzzle, monta, hideLegs, setLod, get lod() { return lodAct; }, get phase() { return st0.ph; }, tris: [0, 1, 2].map(lv => geometria(lv, C).tris), draws: [0, 1, 2].map(lv => geometria(lv, C).parts.length) };
+    return { root: Z, skel, bones: G, update, makeShadow, muzzle, monta, manos, copiar, hideLegs, setLod, get lod() { return lodAct; }, get phase() { return st0.ph; }, tris: [0, 1, 2].map(lv => geometria(lv, C).tris), draws: [0, 1, 2].map(lv => geometria(lv, C).parts.length) };
   }
   function precalentar(paletas) { for (const C of paletas || [{}]) for (const lv of [0, 1, 2]) geometria(lv, C); }
   return { crear, precalentar };

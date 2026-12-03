@@ -453,6 +453,7 @@ MX.entRect = (x0, z0, x1, z1, out) => gridRect(GRID.E, M.ents, x0, z0, x1, z1, o
 /* ---- SOLDADO CON ESQUELETO (src/personaje.js): sustituye a la figura de cajas. Una malla con huesos por soldado (3 niveles de detalle según la distancia), animación propia
    del modelo (marcha, apuntado, retroceso, recarga) guiada por la velocidad, la dirección de la marcha y el estado del bot. ?figuracajas vuelve a la figura anterior. */
 const PJ = { on: typeof PERSONAJE !== 'undefined' && !/[?&]figuracajas\b/.test(location.search), ESC: .88, pal: {} };
+MX.PJ = PJ;
 PJ.hex = c => '#' + c.toString(16).padStart(6, '0');
 PJ.color = t => { const f = FAC[t] || FAC[0]; return PJ.pal[t] || (PJ.pal[t] = { uni: PJ.hex(f.uni), pantalon: PJ.hex(f.pants), chaleco: PJ.hex(f.gear), gorra: PJ.hex(f.gear) }); };
 PJ.nuevo = (e, root) => {
@@ -468,6 +469,21 @@ PJ.pose = (e, dt) => {
   const shot = e.kick > .9 && !e.pks; e.pks = e.kick > .9;
   K.update(dt, sp / PJ.ESC, turn, { crouch: e.crouch > .5, aim: !!(e.firing || e.canShoot || e.st === 'fight' || e.kick > .05), shot, reload: e.reloadT < 0 ? null : Math.min(1, e.reloadT / 1.55), dir: sp > .3 ? Math.atan2(lx, lz) : 0 });
   e.R.head.position.set(e.p.x, gy + 1.97 - .5 * e.crouch, e.p.z);
+};
+/* jugador: el mismo soldado con el máximo detalle. La figura de cajas sigue calculándose (el arma, las manos del juego y los efectos dependen de ella) pero se oculta con una capa que la
+   cámara no dibuja; el cuerpo lo anima el modelo y los brazos van a las empuñaduras reales del arma. */
+PJ.ocultaRig = () => { for (const k in rig) for (const m of [].concat(rig[k])) m.traverse(o => o.layers.set(5)); };
+PJ.crearJ = () => {
+  PJ.ps = PERSONAJE.crear({ color: PJ.color(0), sinArma: true, lod: 0 }); PJ.ps.root.scale.setScalar(PJ.ESC); PG.add(PJ.ps.root); PJ.ocultaRig(); PJ.pa = 0; PJ.pk = 0;
+  const d0 = dress; dress = function (R) { const r = d0.apply(this, arguments); if (R === rig) PJ.ocultaRig(); return r; };
+};
+PJ.poseJ = (dt, a, speed, rt, H) => {
+  if (!PJ.on) return; if (!PJ.ps) PJ.crearJ(); const K = PJ.ps, ca = Math.cos(a), sa = Math.sin(a);
+  K.root.visible = rig.pelvis.visible; K.root.position.set(P.pos.x, 0, P.pos.z); K.root.rotation.y = a;
+  const lx = P.vel.x * ca - P.vel.z * sa, lz = P.vel.x * sa + P.vel.z * ca, turn = clamp(((a - PJ.pa + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, .001), -8, 8); PJ.pa = a;
+  const shot = W.kick > PJ.pk + .02; PJ.pk = W.kick;
+  K.update(dt, speed / PJ.ESC, turn, { crouch: P.crouch > .5 || P.slide > .3, aim: P.ads > .3 || W.kick > .05, shot, reload: rt < 0 ? null : Math.min(1, rt / 1.55), dir: speed > .3 ? Math.atan2(lx, lz) : 0 });
+  K.manos(H[0], H[1]);
 };
 function initBot(e) {
   const T = TM[e.team], root = new THREE.Group(); if (!BI.on || PJ.on) scene.add(root); e.root = root;
@@ -1064,7 +1080,8 @@ function respawnPlayer(e) {
 }
 function playerCorpse(dx, dz) {
   const grp = new THREE.Group(); grp.position.set(P.pos.x, P.pos.gy || 0, P.pos.z); scene.add(grp);   // a la altura del suelo (torres)
-  for (let i_m = 0; i_m < playerBodyMeshes.length; i_m++) { const m = playerBodyMeshes[i_m]; const c = m.clone(true); c.position.x -= grp.position.x; c.position.z -= grp.position.z; c.castShadow = true; grp.add(c); }
+  if (PJ.ps) { const c = PERSONAJE.crear({ color: PJ.color(0), sinArma: true, lod: 0 }); c.copiar(PJ.ps); c.root.userData.soldado = true; c.root.position.x -= grp.position.x; c.root.position.z -= grp.position.z; grp.add(c.root); }
+  else for (let i_m = 0; i_m < playerBodyMeshes.length; i_m++) { const m = playerBodyMeshes[i_m]; const c = m.clone(true); c.position.x -= grp.position.x; c.position.z -= grp.position.z; c.castShadow = true; grp.add(c); }
   const l = Math.sqrt((dx) * (dx) + (dz) * (dz)) || 1; grp.userData.ax = new V3(dz / l, 0, -dx / l); grp.userData.t = 0; corpseP = grp;
 }
 /* campaña: la vida se recupera sola SOLO hasta REGEN_CAP (60; 75 junto a un médico) y de forma muy gradual: 7 s sin recibir daño, y luego el ritmo va subiendo de 1,5 a 4,5 puntos por segundo

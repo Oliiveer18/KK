@@ -367,6 +367,7 @@ function ghostFx(dt) {
 /* armas */
 const weapon = new THREE.Group(); weapon.rotation.order = 'YXZ'; scene.add(weapon);
 /* la figura del jugador y su arma cuelgan de PG: en una torre o una rampa basta con subir el grupo (la animación sigue calculándose a ras de suelo) */
+const PJH_ = [new THREE.Vector3(), new THREE.Vector3()];
 const PG = new THREE.Group(); scene.add(PG); for (const k in rig) for (const m of [].concat(rig[k])) PG.add(m); PG.add(weapon);
 function part(g, w, h, d, x, y, z, mat) { const m = box(w, h, d, mat || mGun, g); m.position.set(x, y, z); return m; }
 function makeGun(kind) {
@@ -2477,12 +2478,14 @@ function update(dt) {
   K.belt.copy(pel).addScaledVector(sideA, .32).addScaledVector(fwdA, .05); K.belt.y += .08;
   cur.mag.visible = rt < 0 || rt < .25 || rt >= 1.05;
 
+  const PJH = PJH_;
   // brazos (IK a las empuñaduras)
   for (let i = 0; i < 2; i++) {
     const sg = i === 0 ? 1 : -1; // 0 = izquierdo (+side), 1 = derecho
     sh[i].copy(shC).addScaledVector(sideA, .22 * sg).addScaledVector(yAx, -.05);
     if (i === 0) leftHandTarget(Math.max(rt, 0), tmp2); else rightHandTarget(tmp2);
     if (i === 0) K.hand.copy(tmp2);
+    PJH[i].copy(tmp2);
     pole.set(0, -1, 0).addScaledVector(sideA, sg * .7).addScaledVector(fwdA, -.3);
     ik2(sh[i], tmp2, .36, .36, pole);
     setLimb(rig.upper[i], sh[i], IKO.mid); setLimb(rig.fore[i], IKO.mid, IKO.end);
@@ -2491,6 +2494,7 @@ function update(dt) {
     if (i === 0) K.hand.copy(IKO.end);
     if (P.pos.gy) { if (i === 1) { K.rh.y += P.pos.gy; gHandMesh.position.y += P.pos.gy; } else K.hand.y += P.pos.gy; }   // mano en coordenadas del mundo (la figura está en PG)
   }
+  if (MX.PJ) MX.PJ.poseJ(dt, a, speed, rt, PJH);
   const inHand = (rt >= .25 && rt < .5) || (rt >= .8 && rt < 1.05);
   handMag.visible = inHand; if (inHand) { handMag.scale.set(...cur.magSize); handMag.position.copy(K.hand); handMag.position.y -= .06; handMag.rotation.set(0, a, 0); }
 

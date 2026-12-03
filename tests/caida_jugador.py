@@ -16,10 +16,10 @@ with sync_playwright() as pw:
           p.inv = 0;
           MX.hit(p,500,MX.ents[7],1,0);
           const body = scene.children.find(o => !before.has(o) && o.userData.ax);
-          if (!p.dead || !body || body.children.some(o => !o.isMesh))
+          if (!p.dead || !body || body.children.some(o => !o.isMesh && !o.userData.soldado))
             throw Error('Hay accesorios independientes en la caída');
           const equipment = body.children.flatMap(o => o.children).filter(o => o.isGroup);
-          if (equipment.length !== rig._gear.length || !equipment.length)
+          if (!body.children.some(o => o.userData.soldado) && (equipment.length !== rig._gear.length || !equipment.length))
             throw Error('El cuerpo no conserva todo el equipo');
           let maximum = 0;
           for (let frame=0; frame<40; frame++) {
