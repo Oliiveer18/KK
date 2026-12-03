@@ -137,7 +137,7 @@ const PERSONAJE = (function () {
     I.updateMatrixWorld(true);
     const porMat = new Map(), todas = [], c2 = new T.Color();
     I.traverse(me => {
-      if (!me.isMesh) return; const ge = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone(); ge.applyMatrix4(me.matrixWorld);
+      if (!me.isMesh) return; if (C.sinArma && (me.userData.bind === 'gun' || me.userData.bind === 'mag')) return; const ge = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry.clone(); ge.applyMatrix4(me.matrixWorld);
       for (const nm of Object.keys(ge.attributes)) if (nm !== 'position' && nm !== 'normal' && nm !== 'uv') ge.deleteAttribute(nm);
       const ps = ge.attributes.position, si = new Float32Array(ps.count * 4), sw = new Float32Array(ps.count * 4), pt = v3(0, 0, 0);
       for (let i = 0; i < ps.count; i++) {
@@ -184,7 +184,7 @@ const PERSONAJE = (function () {
     return [[b, 1]];
   }
   function crear(opt) {
-    opt = opt || {}; const C = opt.color || {};
+    opt = opt || {}; const C = Object.assign({}, opt.color || {}, opt.sinArma ? { sinArma: 1 } : {});
     const G = {}; names.forEach(n => { G[n] = new T.Bone(); G[n].name = n; });
     const Z = new T.Group();
     for (const n of names) { const pn = PAR[n]; G[n].position.set(REST[n][0], REST[n][1], REST[n][2]); if (pn) { G[n].position.sub(v3(REST[pn][0], REST[pn][1], REST[pn][2])); G[pn].add(G[n]); } else Z.add(G[n]); }
@@ -250,9 +250,14 @@ const PERSONAJE = (function () {
       }
     }
     function muzzle(pos, dir) { Z.updateWorldMatrix(true, true); pos.copy(muz).applyMatrix4(G.gun.matrixWorld); dir.copy(gdir).transformDirection(G.gun.matrixWorld); }
+    /* monta un arma ajena (la del juego) en el hueso del fusil: su +z queda a lo largo del cañón del modelo y su empuñadura sobre la mano de disparo */
+    function monta(o, esc) {
+      esc = esc || 1; const xx = gdir.clone(), yy = gup.clone(), zz = xx.clone().cross(yy), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(zz.clone().negate(), yy, xx));
+      o.quaternion.copy(q); o.position.copy(gp0).addScaledVector(gdir, .5 + .04 * esc).addScaledVector(gup, -.115 + .12 * esc).sub(R_('gun')); o.scale.setScalar(esc); G.gun.add(o);
+    }
     function hideLegs(b) { for (const s of [-1, 1]) G['thigh' + s].scale.setScalar(b ? .001 : 1); }
     update(0, 0);
-    return { root: Z, skel, bones: G, update, makeShadow, muzzle, hideLegs, setLod, get lod() { return lodAct; }, get phase() { return st0.ph; }, tris: [0, 1, 2].map(lv => geometria(lv, C).tris), draws: [0, 1, 2].map(lv => geometria(lv, C).parts.length) };
+    return { root: Z, skel, bones: G, update, makeShadow, muzzle, monta, hideLegs, setLod, get lod() { return lodAct; }, get phase() { return st0.ph; }, tris: [0, 1, 2].map(lv => geometria(lv, C).tris), draws: [0, 1, 2].map(lv => geometria(lv, C).parts.length) };
   }
   function precalentar(paletas) { for (const C of paletas || [{}]) for (const lv of [0, 1, 2]) geometria(lv, C); }
   return { crear, precalentar };

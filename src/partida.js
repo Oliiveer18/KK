@@ -446,18 +446,39 @@ function biAddMesh(o) {
   b.im.instanceMatrix.array.set(o.matrixWorld.elements, b.n * 16); b.n++;
 }
 function biBegin() { for (let i = 0; i < BI.list.length; i++) BI.list[i].n = 0; }
-function biBot(e) { e.root.updateMatrixWorld(true); e.root.traverseVisible(biAddMesh); }
+function biBot(e) { if (e.sol) return; e.root.updateMatrixWorld(true); e.root.traverseVisible(biAddMesh); }
 function biEnd() { for (let i = 0; i < BI.list.length; i++) { const b = BI.list[i], im = b.im; im.count = b.n; im.visible = b.n > 0; if (b.n) im.instanceMatrix.needsUpdate = true; } }
 MX.BI = BI;
 MX.entRect = (x0, z0, x1, z1, out) => gridRect(GRID.E, M.ents, x0, z0, x1, z1, out);          // combatientes cercanos a un rectángulo (rejilla espacial); sin rejilla, todos
+/* ---- SOLDADO CON ESQUELETO (src/personaje.js): sustituye a la figura de cajas. Una malla con huesos por soldado (3 niveles de detalle según la distancia), animación propia
+   del modelo (marcha, apuntado, retroceso, recarga) guiada por la velocidad, la dirección de la marcha y el estado del bot. ?figuracajas vuelve a la figura anterior. */
+const PJ = { on: typeof PERSONAJE !== 'undefined' && !/[?&]figuracajas\b/.test(location.search), ESC: .88, pal: {} };
+PJ.hex = c => '#' + c.toString(16).padStart(6, '0');
+PJ.color = t => { const f = FAC[t] || FAC[0]; return PJ.pal[t] || (PJ.pal[t] = { uni: PJ.hex(f.uni), pantalon: PJ.hex(f.pants), chaleco: PJ.hex(f.gear), gorra: PJ.hex(f.gear) }); };
+PJ.nuevo = (e, root) => {
+  e.sol = PERSONAJE.crear({ color: PJ.color(e.team), sinArma: true, lod: 2 }); e.sol.root.scale.setScalar(PJ.ESC); root.add(e.sol.root);
+  e.R = { head: { position: new V3() } }; e.pa = 0; e.pks = false;
+  e.skin = (e.id.charCodeAt(1) + e.team * 2) % 4;
+};
+PJ.pose = (e, dt) => {
+  const K = e.sol, a = e.yaw, sp = Math.sqrt(e.v.x * e.v.x + e.v.z * e.v.z), gy = e.p.gy || 0, ca = Math.cos(a), sa = Math.sin(a);
+  e.root.position.y = gy; K.root.position.set(e.p.x, 0, e.p.z); K.root.rotation.y = a;
+  const dx = e.p.x - P.pos.x, dz = e.p.z - P.pos.z, d2 = dx * dx + dz * dz, lv = d2 < 100 ? 0 : d2 < 400 ? 1 : 2; if (K.lod !== lv) K.setLod(lv);
+  const lx = e.v.x * ca - e.v.z * sa, lz = e.v.x * sa + e.v.z * ca, turn = clamp(((a - e.pa + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, .001), -8, 8); e.pa = a;
+  const shot = e.kick > .9 && !e.pks; e.pks = e.kick > .9;
+  K.update(dt, sp / PJ.ESC, turn, { crouch: e.crouch > .5, aim: !!(e.firing || e.canShoot || e.st === 'fight' || e.kick > .05), shot, reload: e.reloadT < 0 ? null : Math.min(1, e.reloadT / 1.55), dir: sp > .3 ? Math.atan2(lx, lz) : 0 });
+  e.R.head.position.set(e.p.x, gy + 1.97 - .5 * e.crouch, e.p.z);
+};
 function initBot(e) {
-  const T = TM[e.team], root = new THREE.Group(); if (!BI.on) scene.add(root); e.root = root;
+  const T = TM[e.team], root = new THREE.Group(); if (!BI.on || PJ.on) scene.add(root); e.root = root;
   const mkm = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.scale.set(x, y, z); m.castShadow = true; root.add(m); return m; };
   const pair = f => [f(), f()];
+  if (PJ.on) PJ.nuevo(e, root); else {
   e.R = { pelvis: mkm(geoBox, T.body, .32, .18, .2), torso: mkm(geoBox, T.body, .42, .5, .25), head: mkm(geoBall, T.limb, .13, .13, .13), visor: mkm(geoBox, T.acc, .17, .05, .1),
     thigh: pair(() => mkm(geoCyl, T.limb, .07, 1, .07)), shin: pair(() => mkm(geoCyl, T.limb, .06, 1, .06)), knee: pair(() => mkm(geoBall, T.limb, .07, .07, .07)), foot: pair(() => mkm(geoBox, T.acc, .12, .07, .27)),
     upper: pair(() => mkm(geoCyl, T.limb, .055, 1, .055)), fore: pair(() => mkm(geoCyl, T.limb, .05, 1, .05)), hand: pair(() => mkm(geoBall, T.acc, .06, .06, .06)), shoulder: pair(() => mkm(geoBall, T.body, .08, .08, .08)) };
   e.skin = (e.id.charCodeAt(1) + e.team * 2) % 4; dress(e.R, e.team, { skin: e.skin });
+  }
   if (BI.on) root.updateMatrixWorld(true);
   e.bar = mkBar(60, 4); e.bar.el.style.display = 'none'; e.ring = new THREE.Mesh(RING_G, RING[e.team]); e.ring.rotation.x = -Math.PI / 2; e.ring.visible = false; scene.add(e.ring);
   e.flash = new THREE.Mesh(flashMesh.geometry, flashMesh.material); e.flash.visible = false; scene.add(e.flash);
@@ -470,13 +491,14 @@ function setWeapon(e, i) {
   e.wi = i; e.w = WP[i]; e.ammo = e.w.max; e.reloadT = -1; const b = e.w.bal;
   e.ideal = e.w.launch ? 14 : clamp(b.ef * .85, 3.2, 17); e.maxEng = e.w.launch ? 19 : Math.min(b.max * .85, 26); e.keepAway = b.ef > 10 || !!e.w.launch;
   if (e.gun) e.root.remove(e.gun);
-  e.gun = makeGun(e.w.look || e.w.kind).g; e.gun.rotation.order = 'YXZ'; e.gun.visible = true; e.root.add(e.gun);
+  e.gun = makeGun(e.w.look || e.w.kind).g; e.gun.rotation.order = 'YXZ'; e.gun.visible = true; if (e.sol) e.sol.monta(e.gun, 1.2); else e.root.add(e.gun);
 }
 
 /* ---- pose procedural de los bots (misma anatomía y IK que el jugador, marcha simplificada) ---- */
 const _pel = new V3(), _top = new V3(), _sh = new V3(), _yA = new V3(), _fa = new V3(), _sa = new V3(), _fb = new V3(), _sb = new V3(), _pol = new V3(), _tg = new V3(), _gd = new V3(), _r1 = new V3(), _r2 = new V3(), _r3 = new V3();
 const _hip = [new V3(), new V3()], _shd = [new V3(), new V3()], _ft = [new V3(), new V3()];
 function poseBot(e, dt) {
+  if (e.sol) return PJ.pose(e, dt);
   if (!e.dead) e.root.position.y = e.p.gy || 0;                                         // en una torre o rampa, la figura sube con el suelo
   const R = e.R, a = e.yaw, b = e.body, sp = Math.sqrt((e.v.x) * (e.v.x) + (e.v.z) * (e.v.z)), c = e.crouch, sn = clamp(sp / 8, 0, 1);
   _fa.set(Math.sin(a), 0, Math.cos(a)); _sa.set(Math.cos(a), 0, -Math.sin(a)); _fb.set(Math.sin(b), 0, Math.cos(b)); _sb.set(Math.cos(b), 0, -Math.sin(b));
@@ -1062,7 +1084,7 @@ function regen(e, dt) {                                                         
 /* ---- campaña: abatido y reanimación (reglas del diseño: una reanimación por vida, kit de un solo uso, un solo rescatador por caído, el daño al rescatador lo interrumpe) ---- */
 function syncKit(e) {                                                                // la cruz roja de la mochila se ve mientras se lleva un kit (solo campaña)
   const want = !!(MX.campaign && e.kits > 0); if (e.kitShown === want) return; e.kitShown = want;
-  dress(e.isPlayer ? rig : e.R, e.team, { ...(e.bag ? INVENTARIO.appearance(e) : {}), skin: e.isPlayer ? 0 : e.skin, kit: want });
+  if (!e.isPlayer && e.sol) return; dress(e.isPlayer ? rig : e.R, e.team, { ...(e.bag ? INVENTARIO.appearance(e) : {}), skin: e.isPlayer ? 0 : e.skin, kit: want });
 }
 MX.refreshGear = e => { e.kitShown = null; syncKit(e); };
 const canDown = e => MX.campaign && !e.revived && !M.over && M.ents.some(o => o !== e && o.team === e.team && !o.dead && !o.dwn);   // sin aliados en pie no hay a quien esperar
